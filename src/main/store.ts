@@ -7,6 +7,7 @@ interface StoreSchema {
   apiKey: string
   model: string
   customBlacklist: string[]
+  autoStart: boolean
 }
 
 const store = new Store<StoreSchema>({
@@ -14,6 +15,7 @@ const store = new Store<StoreSchema>({
     apiKey: '',
     model: 'deepseek-chat',
     customBlacklist: [],
+    autoStart: false,
   },
 })
 
@@ -67,6 +69,8 @@ export function getSetting(key: string): unknown {
       return getModel()
     case 'customBlacklist':
       return getCustomBlacklist()
+    case 'autoStart':
+      return store.get('autoStart', false)
     default:
       return null
   }
@@ -82,6 +86,9 @@ export function setSetting(key: string, value: unknown): void {
       break
     case 'customBlacklist':
       setCustomBlacklist(value as string[])
+      break
+    case 'autoStart':
+      store.set('autoStart', value as boolean)
       break
   }
 }

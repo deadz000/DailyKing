@@ -43,6 +43,9 @@ const electronAPI = {
     content: string
     created_at: string
   }>> => ipcRenderer.invoke('report:get-history'),
+
+  getAutoStart: (): Promise<boolean> => ipcRenderer.invoke('settings:get-auto-start'),
+  setAutoStart: (enabled: boolean): Promise<void> => ipcRenderer.invoke('settings:set-auto-start', enabled),
 }
 
 if (process.contextIsolated) {

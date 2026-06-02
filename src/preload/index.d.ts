@@ -22,6 +22,8 @@ interface ElectronAPI {
     content: string
     created_at: string
   }[]>
+  getAutoStart: () => Promise<boolean>
+  setAutoStart: (enabled: boolean) => Promise<void>
 }
 
 declare global {

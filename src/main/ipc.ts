@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow } from 'electron'
+import { ipcMain, BrowserWindow, app } from 'electron'
 import { getTodaySummary, saveReport, getRecentReports, cleanupOldReports } from './database'
 import { getSetting, setSetting, getApiKey } from './store'
 import { generateReport } from './report'
@@ -72,6 +72,16 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('report:get-history', () => {
     return getRecentReports(7)
+  })
+
+  ipcMain.handle('settings:get-auto-start', () => {
+    const loginSettings = app.getLoginItemSettings()
+    return loginSettings.openAtLogin
+  })
+
+  ipcMain.handle('settings:set-auto-start', (_event, enabled: boolean) => {
+    app.setLoginItemSettings({ openAtLogin: enabled })
+    setSetting('autoStart', enabled)
   })
 }
 
