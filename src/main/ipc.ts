@@ -1,16 +1,64 @@
 import { ipcMain, BrowserWindow } from 'electron'
 import { getTodaySummary } from './database'
+import { getSetting, setSetting, getApiKey } from './store'
+import { generateReport } from './report'
 
-export function registerIpcHandlers(_mainWindow: BrowserWindow): void {
+export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('activity:get-today', () => {
     return getTodaySummary()
   })
 
-  ipcMain.handle('settings:get', (_event, _key: string) => {
-    return null
+  ipcMain.handle('settings:get', (_event, key: string) => {
+    return getSetting(key)
   })
 
-  ipcMain.handle('settings:set', (_event, _key: string, _value: unknown) => {
+  ipcMain.handle('settings:set', (_event, key: string, value: unknown) => {
+    setSetting(key, value)
+  })
+
+  ipcMain.handle('settings:test-api', async () => {
+    const apiKey = getApiKey()
+    if (!apiKey) return { ok: false, error: '请先配置 API Key' }
+    try {
+      const response = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [{ role: 'user', content: 'hello' }],
+          max_tokens: 5,
+        }),
+      })
+      if (response.ok) return { ok: true }
+      if (response.status === 401) return { ok: false, error: 'API Key 无效' }
+      if (response.status === 402) return { ok: false, error: '账户余额不足' }
+      return { ok: false, error: `API 错误 (${response.status})` }
+    } catch (err) {
+      return { ok: false, error: `网络错误: ${err instanceof Error ? err.message : '未知'}` }
+    }
+  })
+
+  ipcMain.handle('report:generate', async (_event, ventText: string, style: string) => {
+    await generateReport(ventText, style, {
+      onChunk: (delta: string) => {
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('report:stream-chunk', delta)
+        }
+      },
+      onEnd: (fullContent: string) => {
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('report:stream-end', fullContent)
+        }
+      },
+      onError: (error: string) => {
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('report:stream-error', error)
+        }
+      },
+    })
   })
 }
 
