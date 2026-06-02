@@ -1,5 +1,7 @@
-import Store from 'electron-store'
+import _Store from 'electron-store'
 import { safeStorage } from 'electron'
+
+const Store = ((_Store as unknown as { default?: typeof _Store }).default ?? _Store) as typeof _Store
 
 interface StoreSchema {
   apiKey: string
