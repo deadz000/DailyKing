@@ -12,6 +12,28 @@ const electronAPI = {
 
   getSetting: (key: string): Promise<unknown> => ipcRenderer.invoke('settings:get', key),
   setSetting: (key: string, value: unknown): Promise<void> => ipcRenderer.invoke('settings:set', key, value),
+  testApi: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('settings:test-api'),
+
+  generateReport: (ventText: string, style: string): Promise<void> =>
+    ipcRenderer.invoke('report:generate', ventText, style),
+
+  onReportStreamChunk: (callback: (delta: string) => void): (() => void) => {
+    const handler = (_event: unknown, delta: string): void => callback(delta)
+    ipcRenderer.on('report:stream-chunk', handler)
+    return () => ipcRenderer.removeListener('report:stream-chunk', handler)
+  },
+
+  onReportStreamEnd: (callback: (fullContent: string) => void): (() => void) => {
+    const handler = (_event: unknown, content: string): void => callback(content)
+    ipcRenderer.on('report:stream-end', handler)
+    return () => ipcRenderer.removeListener('report:stream-end', handler)
+  },
+
+  onReportStreamError: (callback: (error: string) => void): (() => void) => {
+    const handler = (_event: unknown, error: string): void => callback(error)
+    ipcRenderer.on('report:stream-error', handler)
+    return () => ipcRenderer.removeListener('report:stream-error', handler)
+  },
 }
 
 if (process.contextIsolated) {

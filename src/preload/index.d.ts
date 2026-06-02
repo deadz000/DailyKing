@@ -9,6 +9,11 @@ interface ElectronAPI {
   onActivityUpdated: (callback: () => void) => () => void
   getSetting: (key: string) => Promise<unknown>
   setSetting: (key: string, value: unknown) => Promise<void>
+  testApi: () => Promise<{ ok: boolean; error?: string }>
+  generateReport: (ventText: string, style: string) => Promise<void>
+  onReportStreamChunk: (callback: (delta: string) => void) => () => void
+  onReportStreamEnd: (callback: (fullContent: string) => void) => () => void
+  onReportStreamError: (callback: (error: string) => void) => () => void
 }
 
 declare global {
