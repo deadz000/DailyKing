@@ -5,6 +5,7 @@ import { VentInput } from '@/components/VentInput'
 import { StylePicker } from '@/components/StylePicker'
 import { ReportViewer } from '@/components/ReportViewer'
 import { SettingsPanel } from '@/components/SettingsPanel'
+import { HistoryList } from '@/components/HistoryList'
 import { Button } from '@/components/ui/button'
 import { useReport } from '@/hooks/useReport'
 
@@ -51,6 +52,8 @@ function App() {
               重新生成
             </Button>
           )}
+
+          <HistoryList />
         </div>
       )}
     </PanelLayout>

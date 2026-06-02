@@ -25,9 +25,12 @@ export function ActivityPanel() {
 
   if (activities.length === 0) {
     return (
-      <div className="py-4 text-center">
-        <p className="text-zinc-500 text-sm">暂无今日活动记录</p>
-        <p className="text-zinc-600 text-xs mt-1">程序正在后台静默采集中...</p>
+      <div className="py-6 text-center">
+        <p className="text-zinc-400 text-sm">👀 还没抓到活动记录</p>
+        <p className="text-zinc-600 text-xs mt-1.5 leading-relaxed">
+          保持本程序运行，打开你要工作的窗口，<br/>
+          我会自动帮你记录今天干了什么
+        </p>
       </div>
     )
   }

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 
 interface PanelLayoutProps {
   children: ReactNode
@@ -6,8 +6,19 @@ interface PanelLayoutProps {
 }
 
 export function PanelLayout({ children, onSettingsClick }: PanelLayoutProps) {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 16)
+    return () => clearTimeout(timer)
+  }, [])
+
   return (
-    <div className="flex flex-col h-screen bg-zinc-950 text-zinc-100 select-none overflow-hidden">
+    <div
+      className={`flex flex-col h-screen bg-zinc-950 text-zinc-100 select-none overflow-hidden transition-all duration-200 ease-out ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+      }`}
+    >
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 shrink-0">
         <div className="flex items-center gap-2">
