@@ -83,6 +83,7 @@ DailyKing/
 │       │   ├── StylePicker.tsx
 │       │   ├── ReportViewer.tsx
 │       │   ├── HistoryList.tsx
+│       │   ├── Markdown.tsx
 │       │   └── SettingsPanel.tsx
 │       └── hooks/
 │           ├── useReport.ts
@@ -103,9 +104,9 @@ DailyKing/
 
 ## Milestone 进度
 
-- [ ] M1 · 项目骨架 + Tray 弹窗框架
-- [ ] M2 · 后台静默监控 + 数据存储
-- [ ] M3 · 吐槽输入 + AI 日报生成
+- [x] M1 · 项目骨架 + Tray 弹窗框架
+- [x] M2 · 后台静默监控 + 数据存储
+- [x] M3 · 吐槽输入 + AI 日报生成
 - [ ] M4 · UI 打磨 + 历史日报 + 复制
 - [ ] M5 · 打包发布 + 开机自启
 
@@ -114,9 +115,10 @@ DailyKing/
 ## 已知坑点
 
 1. **active-win ESM**：主进程必须 `await import('active-win')`，不能 require
-2. **better-sqlite3 重编译**：安装后需 `electron-rebuild`，electron-vite 内置支持
-3. **Tray 弹窗定位**：用 `Tray.getBounds()` + `screen.getDisplayNearestPoint()` 计算，多显示器下可能偏移
-4. **Windows Defender 误报**：打包后无代码签名证书会被拦截，M5 阶段处理
+2. **electron-store v11 ESM**：`import Store from 'electron-store'` 在 CJS 编译后变成 `require()` 返回 `{ default: Constructor }`，需 fallback 处理 `.default`
+3. **better-sqlite3 重编译**：安装后需 `electron-rebuild`，electron-vite 内置支持
+4. **Tray 弹窗定位**：用 `Tray.getBounds()` + `screen.getDisplayNearestPoint()` 计算，多显示器下可能偏移
+5. **Windows Defender 误报**：打包后无代码签名证书会被拦截，M5 阶段处理
 
 ---
 
