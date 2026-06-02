@@ -79,12 +79,15 @@ DailyKing/
 │       ├── main.tsx
 │       ├── App.tsx
 │       ├── components/
+│       │   ├── PanelLayout.tsx
+│       │   ├── ActivityPanel.tsx
 │       │   ├── VentInput.tsx
 │       │   ├── StylePicker.tsx
 │       │   ├── ReportViewer.tsx
 │       │   ├── HistoryList.tsx
 │       │   ├── Markdown.tsx
-│       │   └── SettingsPanel.tsx
+│       │   ├── OnBoarding.tsx
+│       │   ├── SettingsPanel.tsx
 │       └── hooks/
 │           ├── useReport.ts
 │           └── useActivities.ts
@@ -107,8 +110,8 @@ DailyKing/
 - [x] M1 · 项目骨架 + Tray 弹窗框架
 - [x] M2 · 后台静默监控 + 数据存储
 - [x] M3 · 吐槽输入 + AI 日报生成
-- [ ] M4 · UI 打磨 + 历史日报 + 复制
-- [ ] M5 · 打包发布 + 开机自启
+- [x] M4 · UI 打磨 + 历史日报 + 复制
+- [x] M5 · 打包发布 + 开机自启
 
 ---
 
