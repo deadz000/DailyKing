@@ -2,9 +2,13 @@ import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import { TrayManager } from './tray'
+import { ActivityTracker } from './tracker'
+import { registerIpcHandlers, pushActivityUpdate } from './ipc'
+import { closeDb } from './database'
 
 let mainWindow: BrowserWindow | null = null
 let trayManager: TrayManager | null = null
+let tracker: ActivityTracker | null = null
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -39,18 +43,33 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   createWindow()
 
   if (mainWindow) {
+    registerIpcHandlers(mainWindow)
+
     trayManager = new TrayManager()
     trayManager.create(mainWindow)
+
+    tracker = new ActivityTracker()
+    tracker.setOnUpdate(() => {
+      if (mainWindow) pushActivityUpdate(mainWindow)
+    })
+    await tracker.start()
   }
 })
 
 app.on('window-all-closed', () => {
+  tracker?.stop()
   trayManager?.destroy()
+  closeDb()
   if (process.platform !== 'darwin') {
     app.quit()
   }
+})
+
+app.on('before-quit', () => {
+  tracker?.stop()
+  closeDb()
 })
