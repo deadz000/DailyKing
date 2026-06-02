@@ -1,0 +1,63 @@
+import { insertActivity } from './database'
+import { isBlacklisted } from './blacklist'
+
+interface ActiveWinResult {
+  title: string
+  owner: {
+    name: string
+    processId: number
+    path: string
+  }
+}
+
+const POLL_INTERVAL_MS = 15_000
+const POLL_DURATION_SEC = POLL_INTERVAL_MS / 1000
+
+export class ActivityTracker {
+  private timer: ReturnType<typeof setInterval> | null = null
+  private onUpdate: (() => void) | null = null
+
+  setOnUpdate(callback: () => void): void {
+    this.onUpdate = callback
+  }
+
+  async start(): Promise<void> {
+    await this.poll()
+    this.timer = setInterval(() => this.poll(), POLL_INTERVAL_MS)
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer)
+      this.timer = null
+    }
+  }
+
+  private async poll(): Promise<void> {
+    try {
+      const activeWin = await import('active-win')
+      const result = (await activeWin.default()) as ActiveWinResult | undefined
+      if (!result) return
+
+      const appName = result.owner.name
+      const windowTitle = result.title || ''
+
+      if (isBlacklisted(appName)) return
+
+      const now = new Date()
+      const date = now.toISOString().slice(0, 10)
+
+      insertActivity({
+        date,
+        app_name: appName,
+        window_title: windowTitle,
+        duration_sec: POLL_DURATION_SEC,
+        recorded_at: now.toISOString(),
+      })
+
+      this.onUpdate?.()
+    } catch (err) {
+      console.error('[ActivityTracker] poll error:', err)
+    }
+  }
+}
