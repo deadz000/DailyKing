@@ -13,7 +13,6 @@ asarUnpack:
   - 'resources/**'
 win:
   executableName: dailyking
-  icon: resources/tray-icon.png
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
