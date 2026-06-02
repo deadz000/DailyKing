@@ -5,6 +5,7 @@ import { TrayManager } from './tray'
 import { ActivityTracker } from './tracker'
 import { registerIpcHandlers, pushActivityUpdate } from './ipc'
 import { closeDb } from './database'
+import { autoUpdater } from 'electron-updater'
 
 let mainWindow: BrowserWindow | null = null
 let trayManager: TrayManager | null = null
@@ -57,6 +58,10 @@ app.whenReady().then(async () => {
       if (mainWindow) pushActivityUpdate(mainWindow)
     })
     await tracker.start()
+
+    if (!is.dev) {
+      autoUpdater.checkForUpdatesAndNotify()
+    }
   }
 })
 
