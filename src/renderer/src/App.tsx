@@ -1,7 +1,9 @@
+import { Button } from '@/components/ui/button'
+
 function App() {
   return (
     <div className="flex items-center justify-center h-screen bg-zinc-950">
-      <p className="text-white text-lg">TailwindCSS OK</p>
+      <Button>shadcn/ui OK</Button>
     </div>
   )
 }
