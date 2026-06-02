@@ -14,6 +14,14 @@ interface ElectronAPI {
   onReportStreamChunk: (callback: (delta: string) => void) => () => void
   onReportStreamEnd: (callback: (fullContent: string) => void) => () => void
   onReportStreamError: (callback: (error: string) => void) => () => void
+  getReportHistory: () => Promise<{
+    id: number
+    date: string
+    vent_text: string
+    style: string
+    content: string
+    created_at: string
+  }[]>
 }
 
 declare global {

@@ -34,6 +34,15 @@ const electronAPI = {
     ipcRenderer.on('report:stream-error', handler)
     return () => ipcRenderer.removeListener('report:stream-error', handler)
   },
+
+  getReportHistory: (): Promise<Array<{
+    id: number
+    date: string
+    vent_text: string
+    style: string
+    content: string
+    created_at: string
+  }>> => ipcRenderer.invoke('report:get-history'),
 }
 
 if (process.contextIsolated) {

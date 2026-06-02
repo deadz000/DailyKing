@@ -1,5 +1,5 @@
 import { ipcMain, BrowserWindow } from 'electron'
-import { getTodaySummary } from './database'
+import { getTodaySummary, saveReport, getRecentReports, cleanupOldReports } from './database'
 import { getSetting, setSetting, getApiKey } from './store'
 import { generateReport } from './report'
 
@@ -49,6 +49,15 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
         }
       },
       onEnd: (fullContent: string) => {
+        const today = new Date().toISOString().slice(0, 10)
+        saveReport({
+          date: today,
+          vent_text: ventText,
+          style: style,
+          content: fullContent,
+          created_at: new Date().toISOString(),
+        })
+        cleanupOldReports(7)
         if (!mainWindow.isDestroyed()) {
           mainWindow.webContents.send('report:stream-end', fullContent)
         }
@@ -59,6 +68,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
         }
       },
     })
+  })
+
+  ipcMain.handle('report:get-history', () => {
+    return getRecentReports(7)
   })
 }
 
