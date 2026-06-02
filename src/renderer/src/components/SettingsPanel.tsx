@@ -10,6 +10,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   const [apiKey, setApiKey] = useState('')
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)
+  const [autoStart, setAutoStart] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -21,6 +22,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         }
       })
       setTestResult(null)
+      window.electronAPI.getAutoStart().then(setAutoStart)
     }
   }, [open])
 
@@ -66,6 +68,26 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           placeholder="sk-..."
           className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
         />
+      </div>
+
+      <div className="flex items-center justify-between py-1.5">
+        <span className="text-xs text-zinc-400">开机自启</span>
+        <button
+          onClick={async () => {
+            const next = !autoStart
+            await window.electronAPI.setAutoStart(next)
+            setAutoStart(next)
+          }}
+          className={`relative w-9 h-5 rounded-full transition-colors ${
+            autoStart ? 'bg-zinc-600' : 'bg-zinc-700'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-zinc-300 transition-transform ${
+              autoStart ? 'translate-x-4' : 'translate-x-0'
+            }`}
+          />
+        </button>
       </div>
 
       <div className="flex gap-2">
