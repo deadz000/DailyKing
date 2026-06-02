@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: dailyking
+appId: com.dailyking.app
+productName: 牛马日报王
 directories:
   buildResources: build
 files:
@@ -13,6 +13,7 @@ asarUnpack:
   - 'resources/**'
 win:
   executableName: dailyking
+  icon: resources/tray-icon.png
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
@@ -39,5 +40,6 @@ appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: LaiChao
+  repo: DailyKing
