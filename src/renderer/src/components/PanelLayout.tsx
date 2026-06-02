@@ -2,9 +2,10 @@ import { ReactNode } from 'react'
 
 interface PanelLayoutProps {
   children: ReactNode
+  onSettingsClick?: () => void
 }
 
-export function PanelLayout({ children }: PanelLayoutProps) {
+export function PanelLayout({ children, onSettingsClick }: PanelLayoutProps) {
   return (
     <div className="flex flex-col h-screen bg-zinc-950 text-zinc-100 select-none overflow-hidden">
       {/* Header */}
@@ -13,7 +14,12 @@ export function PanelLayout({ children }: PanelLayoutProps) {
           <span className="text-base">🐴</span>
           <h1 className="text-sm font-semibold tracking-tight">牛马日报王</h1>
         </div>
-        <span className="text-zinc-600 text-xs">v0.1.0</span>
+        <button
+          onClick={onSettingsClick}
+          className="text-zinc-600 hover:text-zinc-300 text-xs transition-colors"
+        >
+          设置
+        </button>
       </header>
 
       {/* Content */}
