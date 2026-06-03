@@ -1,11 +1,12 @@
-import { app, BrowserWindow, shell } from 'electron'
-import { join } from 'path'
+import { app, BrowserWindow, shell, dialog } from 'electron'
+import path, { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import { TrayManager } from './tray'
 import { ActivityTracker } from './tracker'
 import { registerIpcHandlers, pushActivityUpdate } from './ipc'
 import { closeDb } from './database'
 import { autoUpdater } from 'electron-updater'
+import { getCloseAction, setCloseAction } from './store'
 
 let mainWindow: BrowserWindow | null = null
 let trayManager: TrayManager | null = null
@@ -18,7 +19,8 @@ function createWindow(): void {
     show: false,
     frame: false,
     resizable: false,
-    skipTaskbar: true,
+    skipTaskbar: false,
+    icon: path.join(__dirname, '../../resources/icon.ico'),
     alwaysOnTop: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -28,8 +30,51 @@ function createWindow(): void {
     }
   })
 
-  mainWindow.on('blur', () => {
-    mainWindow?.hide()
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show()
+  })
+
+  mainWindow.on('close', (e) => {
+    if (!mainWindow || (mainWindow as any)._isQuitting) return
+
+    const action = getCloseAction()
+
+    if (action === 'minimize') {
+      e.preventDefault()
+      mainWindow.hide()
+      return
+    }
+
+    if (action === 'quit') {
+      return
+    }
+
+    e.preventDefault()
+    dialog
+      .showMessageBox(mainWindow, {
+        type: 'question',
+        buttons: ['最小化到托盘', '退出程序'],
+        defaultId: 0,
+        cancelId: 0,
+        title: '牛马日报王',
+        message: '你要最小化到托盘还是退出程序？',
+        checkboxLabel: '以后不再提示',
+        checkboxChecked: false,
+      })
+      .then(({ response, checkboxChecked }) => {
+        if (!mainWindow) return
+
+        if (checkboxChecked) {
+          setCloseAction(response === 1 ? 'quit' : 'minimize')
+        }
+
+        if (response === 1) {
+          ;(mainWindow as any)._isQuitting = true
+          app.quit()
+        } else {
+          mainWindow.hide()
+        }
+      })
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
