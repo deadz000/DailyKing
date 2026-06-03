@@ -46,6 +46,12 @@ const electronAPI = {
 
   getAutoStart: (): Promise<boolean> => ipcRenderer.invoke('settings:get-auto-start'),
   setAutoStart: (enabled: boolean): Promise<void> => ipcRenderer.invoke('settings:set-auto-start', enabled),
+
+  onNavigateSettings: (callback: () => void): (() => void) => {
+    const handler = (): void => callback()
+    ipcRenderer.on('navigate:settings', handler)
+    return () => ipcRenderer.removeListener('navigate:settings', handler)
+  },
 }
 
 if (process.contextIsolated) {

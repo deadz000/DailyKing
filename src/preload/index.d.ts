@@ -24,6 +24,7 @@ interface ElectronAPI {
   }[]>
   getAutoStart: () => Promise<boolean>
   setAutoStart: (enabled: boolean) => Promise<void>
+  onNavigateSettings: (callback: () => void) => () => void
 }
 
 declare global {

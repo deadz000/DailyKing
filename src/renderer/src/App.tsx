@@ -22,6 +22,13 @@ function App() {
     })
   }, [])
 
+  useEffect(() => {
+    const unsub = window.electronAPI.onNavigateSettings(() => {
+      setShowSettings(true)
+    })
+    return unsub
+  }, [])
+
   const handleSubmit = (ventText: string): void => {
     generate(ventText, style)
   }
