@@ -1,4 +1,4 @@
-import { Tray, BrowserWindow, screen, nativeImage } from 'electron'
+import { Tray, BrowserWindow, screen, nativeImage, Menu, app } from 'electron'
 import path from 'path'
 
 export class TrayManager {
@@ -14,6 +14,33 @@ export class TrayManager {
 
     this.tray.setToolTip('牛马日报王')
     this.tray.on('click', () => this.toggleWindow())
+
+    const contextMenu = Menu.buildFromTemplate([
+      {
+        label: '打开主界面',
+        click: () => this.showWindow(),
+      },
+      {
+        label: '设置',
+        click: () => {
+          this.showWindow()
+          if (this.window) {
+            this.window.webContents.send('navigate:settings')
+          }
+        },
+      },
+      { type: 'separator' },
+      {
+        label: '退出牛马日报王',
+        click: () => {
+          if (this.window) {
+            ;(this.window as any)._isQuitting = true
+          }
+          app.quit()
+        },
+      },
+    ])
+    this.tray.setContextMenu(contextMenu)
   }
 
   private toggleWindow(): void {
