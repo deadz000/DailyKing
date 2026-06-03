@@ -50,7 +50,7 @@ export function OnBoarding({ onComplete }: OnBoardingProps) {
           placeholder="sk-..."
           className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
         />
-        <p className="text-xs text-zinc-600">
+        <p className="text-xs text-zinc-500">
           前往 <span className="text-zinc-400">platform.deepseek.com</span> 获取
         </p>
       </div>
@@ -81,7 +81,7 @@ export function OnBoarding({ onComplete }: OnBoardingProps) {
       </div>
 
       <div className="border-t border-zinc-800 pt-3">
-        <p className="text-xs text-zinc-600 text-center leading-relaxed">
+        <p className="text-xs text-zinc-500 text-center leading-relaxed">
           所有数据仅存储在你的本地，API Key 加密保存，<br/>
           不会上传至任何第三方服务器。
         </p>

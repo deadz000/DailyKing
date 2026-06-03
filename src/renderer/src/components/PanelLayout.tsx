@@ -27,9 +27,13 @@ export function PanelLayout({ children, onSettingsClick }: PanelLayoutProps) {
         </div>
         <button
           onClick={onSettingsClick}
-          className="text-zinc-600 hover:text-zinc-300 text-xs transition-colors"
+          className="text-zinc-400 hover:text-zinc-200 transition-colors p-1 rounded hover:bg-zinc-800"
+          title="设置"
         >
-          设置
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
         </button>
       </header>
 
@@ -40,7 +44,7 @@ export function PanelLayout({ children, onSettingsClick }: PanelLayoutProps) {
 
       {/* Footer */}
       <footer className="px-4 py-2 border-t border-zinc-800 shrink-0">
-        <p className="text-zinc-600 text-xs text-center">
+        <p className="text-zinc-500 text-xs text-center">
           点击托盘图标打开 · 点击其他地方面板收起
         </p>
       </footer>

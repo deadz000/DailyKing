@@ -76,7 +76,7 @@ export function HistoryList() {
                   {formatDate(report.date)}
                 </span>
               </div>
-              <span className="text-xs text-zinc-600 shrink-0 ml-2">
+              <span className="text-xs text-zinc-500 shrink-0 ml-2">
                 {STYLE_LABELS[report.style] || report.style}
               </span>
             </button>

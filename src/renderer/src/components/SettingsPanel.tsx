@@ -51,7 +51,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-zinc-200">设置</h2>
-        <button onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-xs">
+        <button onClick={onClose} className="text-zinc-400 hover:text-zinc-200 text-xs">
           关闭
         </button>
       </div>
@@ -104,6 +104,17 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           {testResult.ok ? '连接成功' : testResult.error}
         </p>
       )}
+
+      <div className="border-t border-zinc-800 pt-3 mt-2">
+        <button
+          onClick={async () => {
+            await window.electronAPI.setSetting('closeAction', 'ask')
+          }}
+          className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          重置关闭提示（下次关闭时重新询问）
+        </button>
+      </div>
     </div>
   )
 }
