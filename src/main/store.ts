@@ -8,6 +8,7 @@ interface StoreSchema {
   model: string
   customBlacklist: string[]
   autoStart: boolean
+  closeAction: 'ask' | 'minimize' | 'quit'
 }
 
 const store = new Store<StoreSchema>({
@@ -16,6 +17,7 @@ const store = new Store<StoreSchema>({
     model: 'deepseek-chat',
     customBlacklist: [],
     autoStart: false,
+    closeAction: 'ask',
   },
 })
 
@@ -71,6 +73,8 @@ export function getSetting(key: string): unknown {
       return getCustomBlacklist()
     case 'autoStart':
       return store.get('autoStart', false)
+    case 'closeAction':
+      return store.get('closeAction', 'ask')
     default:
       return null
   }
@@ -90,5 +94,16 @@ export function setSetting(key: string, value: unknown): void {
     case 'autoStart':
       store.set('autoStart', value as boolean)
       break
+    case 'closeAction':
+      store.set('closeAction', value as 'ask' | 'minimize' | 'quit')
+      break
   }
+}
+
+export function getCloseAction(): 'ask' | 'minimize' | 'quit' {
+  return store.get('closeAction', 'ask')
+}
+
+export function setCloseAction(action: 'ask' | 'minimize' | 'quit'): void {
+  store.set('closeAction', action)
 }
