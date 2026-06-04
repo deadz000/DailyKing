@@ -21,7 +21,6 @@ function createWindow(): void {
     resizable: false,
     skipTaskbar: false,
     icon: path.join(__dirname, '../../resources/icon.ico'),
-    alwaysOnTop: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,

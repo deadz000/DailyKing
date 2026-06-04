@@ -83,6 +83,16 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     app.setLoginItemSettings({ openAtLogin: enabled })
     setSetting('autoStart', enabled)
   })
+
+  ipcMain.handle('window:minimize', () => {
+    const win = BrowserWindow.getFocusedWindow()
+    win?.minimize()
+  })
+
+  ipcMain.handle('window:close', () => {
+    const win = BrowserWindow.getFocusedWindow()
+    win?.close()
+  })
 }
 
 export function pushActivityUpdate(mainWindow: BrowserWindow): void {

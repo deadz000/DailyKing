@@ -37,14 +37,13 @@ function App() {
 
   return (
     <PanelLayout
-      onSettingsClick={() => setShowSettings(!showSettings)}
+      onSettingsClick={() => {
+        setOnBoarded(true)
+        setShowSettings(!showSettings)
+      }}
     >
       {!onBoarded ? (
-        <OnBoarding onComplete={() => {
-          window.electronAPI.getSetting('apiKey').then((val) => {
-            setOnBoarded(val === '***set***')
-          })
-        }} />
+        <OnBoarding onComplete={() => setOnBoarded(true)} />
       ) : showSettings ? (
         <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
       ) : (

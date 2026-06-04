@@ -52,6 +52,9 @@ const electronAPI = {
     ipcRenderer.on('navigate:settings', handler)
     return () => ipcRenderer.removeListener('navigate:settings', handler)
   },
+
+  minimizeWindow: (): Promise<void> => ipcRenderer.invoke('window:minimize'),
+  closeWindow: (): Promise<void> => ipcRenderer.invoke('window:close'),
 }
 
 if (process.contextIsolated) {
