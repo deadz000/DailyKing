@@ -48,9 +48,7 @@ export function buildSystemPrompt(style: string): string {
 }
 
 export function buildUserPrompt(ventText: string, activities: ActivitySummary[]): string {
+  const ventPart = ventText.trim() ? `\n【我的吐槽/感受】\n${ventText}` : ''
   return `【今日工作轨迹】
-${formatActivities(activities)}
-
-【我的吐槽/感受】
-${ventText}`
+${formatActivities(activities)}${ventPart}`
 }

@@ -1,11 +1,16 @@
 import { ipcMain, BrowserWindow, app } from 'electron'
-import { getTodaySummary, saveReport, getRecentReports, cleanupOldReports } from './database'
+import { getTodaySummary, saveReport, getRecentReports, cleanupOldReports, deleteActivityByApp } from './database'
 import { getSetting, setSetting, getApiKey } from './store'
 import { generateReport } from './report'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('activity:get-today', () => {
     return getTodaySummary()
+  })
+
+  ipcMain.handle('activity:delete-app', (_event, appName: string) => {
+    const today = new Date().toISOString().slice(0, 10)
+    return deleteActivityByApp(today, appName)
   })
 
   ipcMain.handle('settings:get', (_event, key: string) => {

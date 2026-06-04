@@ -1,5 +1,6 @@
 import _Store from 'electron-store'
 import { safeStorage } from 'electron'
+import { setCustomBlacklist as syncBlacklistModule } from './blacklist'
 
 const Store = ((_Store as unknown as { default?: typeof _Store }).default ?? _Store) as typeof _Store
 
@@ -61,6 +62,7 @@ export function getCustomBlacklist(): string[] {
 
 export function setCustomBlacklist(entries: string[]): void {
   store.set('customBlacklist', entries)
+  syncBlacklistModule(entries)
 }
 
 export function getSetting(key: string): unknown {

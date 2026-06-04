@@ -4,6 +4,9 @@ const electronAPI = {
   getTodayActivities: (): Promise<Array<{ app_name: string; total_duration_sec: number; window_titles: string[] }>> =>
     ipcRenderer.invoke('activity:get-today'),
 
+  deleteTodayActivityByApp: (appName: string): Promise<number> =>
+    ipcRenderer.invoke('activity:delete-app', appName),
+
   onActivityUpdated: (callback: () => void): (() => void) => {
     const handler = (): void => callback()
     ipcRenderer.on('activity:updated', handler)

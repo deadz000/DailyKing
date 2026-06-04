@@ -6,6 +6,7 @@ interface ActivitySummary {
 
 interface ElectronAPI {
   getTodayActivities: () => Promise<ActivitySummary[]>
+  deleteTodayActivityByApp: (appName: string) => Promise<number>
   onActivityUpdated: (callback: () => void) => () => void
   getSetting: (key: string) => Promise<unknown>
   setSetting: (key: string, value: unknown) => Promise<void>

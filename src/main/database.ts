@@ -64,6 +64,13 @@ export function getTodayActivities(): Activity[] {
   return stmt.all(today) as Activity[]
 }
 
+export function deleteActivityByApp(date: string, appName: string): number {
+  const db = getDb()
+  const stmt = db.prepare('DELETE FROM activities WHERE date = ? AND app_name = ?')
+  const result = stmt.run(date, appName)
+  return result.changes
+}
+
 export interface ActivitySummary {
   app_name: string
   total_duration_sec: number

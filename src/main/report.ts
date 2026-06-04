@@ -1,6 +1,7 @@
 import { getApiKey, getModel } from './store'
 import { getTodaySummary } from './database'
 import { buildSystemPrompt, buildUserPrompt } from './prompts'
+import { isBlacklisted } from './blacklist'
 
 const DEEPSEEK_API_URL = 'https://api.deepseek.com/chat/completions'
 
@@ -22,7 +23,8 @@ export async function generateReport(
   }
 
   const model = getModel()
-  const activities = getTodaySummary()
+  const rawActivities = getTodaySummary()
+  const activities = rawActivities.filter((a) => !isBlacklisted(a.app_name))
   const systemPrompt = buildSystemPrompt(style)
   const userPrompt = buildUserPrompt(ventText, activities)
 

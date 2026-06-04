@@ -58,3 +58,28 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* 深色滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(240 10% 3.9%);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(240 5.9% 25%);
+  border-radius: 4px;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(240 5.9% 35%);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: hsl(240 5.9% 40%);
+}

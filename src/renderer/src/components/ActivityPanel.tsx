@@ -9,8 +9,9 @@ function formatDuration(totalSec: number): string {
 }
 
 export function ActivityPanel() {
-  const { activities, loading } = useActivities()
+  const { activities, loading, refetch } = useActivities()
   const [expanded, setExpanded] = useState(false)
+  const [removing, setRemoving] = useState<string | null>(null)
 
   if (loading) {
     return (
@@ -35,6 +36,13 @@ export function ActivityPanel() {
     )
   }
 
+  const handleDelete = async (appName: string): Promise<void> => {
+    setRemoving(appName)
+    await window.electronAPI.deleteTodayActivityByApp(appName)
+    await refetch()
+    setRemoving(null)
+  }
+
   return (
     <div className="py-2">
       <button
@@ -45,6 +53,9 @@ export function ActivityPanel() {
         <span className="text-xs text-zinc-400">
           今日轨迹 · {activities.length} 个应用
         </span>
+        {expanded && (
+          <span className="text-xs text-zinc-500 ml-auto">点击 ✕ 移除不想展示的轨迹</span>
+        )}
       </button>
 
       {expanded && (
@@ -52,7 +63,7 @@ export function ActivityPanel() {
           {activities.map((item, idx) => (
             <div
               key={idx}
-              className="flex items-center justify-between px-3 py-1.5 bg-zinc-900 rounded"
+              className="flex items-center justify-between px-3 py-1.5 bg-zinc-900 rounded group"
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-zinc-200 truncate">{item.app_name}</p>
@@ -62,9 +73,22 @@ export function ActivityPanel() {
                   </p>
                 )}
               </div>
-              <span className="text-xs text-zinc-400 ml-2 shrink-0">
-                {formatDuration(item.total_duration_sec)}
-              </span>
+              <div className="flex items-center gap-2 ml-2 shrink-0">
+                <span className="text-xs text-zinc-400">
+                  {formatDuration(item.total_duration_sec)}
+                </span>
+                <button
+                  onClick={() => handleDelete(item.app_name)}
+                  disabled={removing === item.app_name}
+                  className="text-zinc-600 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50"
+                  title={`移除 ${item.app_name} 的轨迹`}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
           ))}
         </div>

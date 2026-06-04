@@ -6,7 +6,8 @@ import { ActivityTracker } from './tracker'
 import { registerIpcHandlers, pushActivityUpdate } from './ipc'
 import { closeDb } from './database'
 import { autoUpdater } from 'electron-updater'
-import { getCloseAction, setCloseAction } from './store'
+import { getCloseAction, setCloseAction, getCustomBlacklist } from './store'
+import { setCustomBlacklist as syncBlacklistModule } from './blacklist'
 
 let mainWindow: BrowserWindow | null = null
 let trayManager: TrayManager | null = null
@@ -89,6 +90,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
+  syncBlacklistModule(getCustomBlacklist())
   createWindow()
 
   if (mainWindow) {
