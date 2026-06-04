@@ -2,10 +2,11 @@ import { ipcMain, BrowserWindow, app } from 'electron'
 import { getTodaySummary, saveReport, getRecentReports, cleanupOldReports, deleteActivityByApp } from './database'
 import { getSetting, setSetting, getApiKey } from './store'
 import { generateReport } from './report'
+import { isBlacklisted } from './blacklist'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('activity:get-today', () => {
-    return getTodaySummary()
+    return getTodaySummary().filter((a) => !isBlacklisted(a.app_name))
   })
 
   ipcMain.handle('activity:delete-app', (_event, appName: string) => {

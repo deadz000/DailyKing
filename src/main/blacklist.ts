@@ -1,5 +1,6 @@
 const DEFAULT_BLACKLIST: string[] = [
   '微信',
+  'Weixin',
   'QQ',
   '钉钉',
   'Boss直聘',
