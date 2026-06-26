@@ -12,3 +12,16 @@ out
 
 # v0 reference code (not part of the project)
 new_frontend/
+
+# Internal dev plans and docs
+docs/superpowers/
+开发计划.md
+项目梳理.md
+
+# Unused old components (kept locally for reference)
+src/renderer/src/components/ReportViewer.tsx
+src/renderer/src/components/StylePicker.tsx
+src/renderer/src/components/SettingsPanel.tsx
+src/renderer/src/components/PanelLayout.tsx
+src/renderer/src/components/ui/
+components.json
