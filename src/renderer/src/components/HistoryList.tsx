@@ -8,6 +8,9 @@ interface HistoryReport {
   style: string
   content: string
   created_at: string
+  report_type: 'daily' | 'period'
+  start_date: string | null
+  end_date: string | null
 }
 
 const STYLE_LABELS: Record<string, string> = {
@@ -60,7 +63,7 @@ export function HistoryList() {
 
   return (
     <div className="mt-4 border-t border-zinc-800 pt-3">
-      <h3 className="text-xs text-zinc-500 mb-2">历史日报</h3>
+      <h3 className="text-xs text-zinc-500 mb-2">历史报告</h3>
       <div className="space-y-1">
         {reports.map((report) => (
           <div key={report.id}>
@@ -73,8 +76,16 @@ export function HistoryList() {
                   {expandedId === report.id ? '▼' : '▶'}
                 </span>
                 <span className="text-sm text-zinc-300 truncate">
-                  {formatDate(report.date)}
+                  {report.report_type === 'period' && report.start_date && report.end_date
+                    ? `${report.start_date} ~ ${report.end_date}`
+                    : formatDate(report.date)
+                  }
                 </span>
+                {report.report_type === 'period' && (
+                  <span className="text-[10px] px-1 py-0.5 bg-blue-900/50 text-blue-300 rounded shrink-0">
+                    阶段
+                  </span>
+                )}
               </div>
               <span className="text-xs text-zinc-500 shrink-0 ml-2">
                 {STYLE_LABELS[report.style] || report.style}

@@ -1,18 +1,16 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 
 interface VentInputProps {
   onSubmit: (text: string) => void
   disabled?: boolean
+  buttonLabel?: string
 }
 
-export function VentInput({ onSubmit, disabled }: VentInputProps) {
+export function VentInput({ onSubmit, disabled, buttonLabel = '生成日报' }: VentInputProps) {
   const [text, setText] = useState('')
 
   const handleSubmit = (): void => {
-    if (text.trim()) {
-      onSubmit(text.trim())
-    }
+    onSubmit(text.trim())
   }
 
   const handleKeyDown = (e: React.KeyboardEvent): void => {
@@ -34,13 +32,13 @@ export function VentInput({ onSubmit, disabled }: VentInputProps) {
       />
       <div className="flex items-center justify-between">
         <span className="text-xs text-zinc-500">Ctrl+Enter 生成（吐槽可选）</span>
-        <Button
+        <button
           onClick={handleSubmit}
           disabled={disabled}
-          size="sm"
+          className="px-4 py-1.5 text-xs rounded-md bg-zinc-700 text-zinc-100 hover:bg-zinc-600 transition-colors disabled:opacity-50"
         >
-          生成日报
-        </Button>
+          {buttonLabel}
+        </button>
       </div>
     </div>
   )

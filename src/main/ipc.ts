@@ -1,7 +1,7 @@
 import { ipcMain, BrowserWindow, app } from 'electron'
-import { getTodaySummary, saveReport, getRecentReports, cleanupOldReports, deleteActivityByApp } from './database'
+import { getTodaySummary, getActivitiesForDateRange, saveReport, getRecentReports, cleanupOldReports, deleteActivityByApp, getCurrentWorkDay } from './database'
 import { getSetting, setSetting, getApiKey } from './store'
-import { generateReport } from './report'
+import { generateReport, generatePeriodReport } from './report'
 import { isBlacklisted } from './blacklist'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
@@ -9,9 +9,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return getTodaySummary().filter((a) => !isBlacklisted(a.app_name))
   })
 
-  ipcMain.handle('activity:delete-app', (_event, appName: string) => {
-    const today = new Date().toISOString().slice(0, 10)
-    return deleteActivityByApp(today, appName)
+  ipcMain.handle('activity:get-range', (_event, startDate: string, endDate: string) => {
+    return getActivitiesForDateRange(startDate, endDate).filter((a) => !isBlacklisted(a.app_name))
+  })
+
+  ipcMain.handle('activity:delete-app', (_event, appName: string, windowTitle?: string) => {
+    const today = getCurrentWorkDay()
+    return deleteActivityByApp(today, appName, windowTitle)
   })
 
   ipcMain.handle('settings:get', (_event, key: string) => {
@@ -55,15 +59,48 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
         }
       },
       onEnd: (fullContent: string) => {
-        const today = new Date().toISOString().slice(0, 10)
+        const today = getCurrentWorkDay()
         saveReport({
           date: today,
           vent_text: ventText,
           style: style,
           content: fullContent,
           created_at: new Date().toISOString(),
+          report_type: 'daily',
+          start_date: null,
+          end_date: null,
         })
         cleanupOldReports(7)
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('report:stream-end', fullContent)
+        }
+      },
+      onError: (error: string) => {
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('report:stream-error', error)
+        }
+      },
+    })
+  })
+
+  ipcMain.handle('report:generate-period', async (_event, ventText: string, style: string, startDate: string, endDate: string) => {
+    await generatePeriodReport(ventText, style, startDate, endDate, {
+      onChunk: (delta: string) => {
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('report:stream-chunk', delta)
+        }
+      },
+      onEnd: (fullContent: string) => {
+        saveReport({
+          date: startDate,
+          vent_text: ventText,
+          style: style,
+          content: fullContent,
+          created_at: new Date().toISOString(),
+          report_type: 'period',
+          start_date: startDate,
+          end_date: endDate,
+        })
         if (!mainWindow.isDestroyed()) {
           mainWindow.webContents.send('report:stream-end', fullContent)
         }

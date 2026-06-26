@@ -1,6 +1,6 @@
 import { getApiKey, getModel } from './store'
-import { getTodaySummary } from './database'
-import { buildSystemPrompt, buildUserPrompt } from './prompts'
+import { getTodaySummary, getActivitiesForDateRange } from './database'
+import { buildSystemPrompt, buildUserPrompt, buildPeriodSystemPrompt, buildPeriodUserPrompt } from './prompts'
 import { isBlacklisted } from './blacklist'
 
 const DEEPSEEK_API_URL = 'https://api.deepseek.com/chat/completions'
@@ -11,9 +11,9 @@ export interface StreamCallbacks {
   onError: (error: string) => void
 }
 
-export async function generateReport(
-  ventText: string,
-  style: string,
+async function streamDeepSeek(
+  messages: Array<{ role: string; content: string }>,
+  maxTokens: number,
   callbacks: StreamCallbacks
 ): Promise<void> {
   const apiKey = getApiKey()
@@ -23,10 +23,6 @@ export async function generateReport(
   }
 
   const model = getModel()
-  const rawActivities = getTodaySummary()
-  const activities = rawActivities.filter((a) => !isBlacklisted(a.app_name))
-  const systemPrompt = buildSystemPrompt(style)
-  const userPrompt = buildUserPrompt(ventText, activities)
 
   try {
     const response = await fetch(DEEPSEEK_API_URL, {
@@ -37,13 +33,10 @@ export async function generateReport(
       },
       body: JSON.stringify({
         model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
+        messages,
         stream: true,
         temperature: 0.7,
-        max_tokens: 1000,
+        max_tokens: maxTokens,
       }),
     })
 
@@ -103,4 +96,46 @@ export async function generateReport(
     const message = err instanceof Error ? err.message : '未知网络错误'
     callbacks.onError(`网络错误: ${message}`)
   }
+}
+
+export async function generateReport(
+  ventText: string,
+  style: string,
+  callbacks: StreamCallbacks
+): Promise<void> {
+  const rawActivities = getTodaySummary()
+  const activities = rawActivities.filter((a) => !isBlacklisted(a.app_name))
+  const systemPrompt = buildSystemPrompt(style)
+  const userPrompt = buildUserPrompt(ventText, activities)
+
+  await streamDeepSeek(
+    [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+    1000,
+    callbacks
+  )
+}
+
+export async function generatePeriodReport(
+  ventText: string,
+  style: string,
+  startDate: string,
+  endDate: string,
+  callbacks: StreamCallbacks
+): Promise<void> {
+  const rawActivities = getActivitiesForDateRange(startDate, endDate)
+  const activities = rawActivities.filter((a) => !isBlacklisted(a.app_name))
+  const systemPrompt = buildPeriodSystemPrompt(style)
+  const userPrompt = buildPeriodUserPrompt(ventText, activities, startDate, endDate)
+
+  await streamDeepSeek(
+    [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+    2500,
+    callbacks
+  )
 }

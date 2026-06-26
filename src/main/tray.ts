@@ -18,12 +18,12 @@ export class TrayManager {
     const contextMenu = Menu.buildFromTemplate([
       {
         label: '打开主界面',
-        click: () => this.showWindow(),
+        click: () => this.showWindowCentered(),
       },
       {
         label: '设置',
         click: () => {
-          this.showWindow()
+          this.showWindowCentered()
           if (this.window) {
             this.window.webContents.send('navigate:settings')
           }
@@ -72,6 +72,21 @@ export class TrayManager {
 
     // Clamp x to stay within display
     x = Math.max(displayBounds.x, Math.min(x, displayBounds.x + displayBounds.width - winBounds.width))
+
+    this.window.setPosition(x, y)
+    this.window.show()
+    this.window.focus()
+  }
+
+  private showWindowCentered(): void {
+    if (!this.window) return
+
+    const display = screen.getPrimaryDisplay()
+    const displayBounds = display.bounds
+    const winBounds = this.window.getBounds()
+
+    const x = Math.round(displayBounds.x + (displayBounds.width - winBounds.width) / 2)
+    const y = Math.round(displayBounds.y + (displayBounds.height - winBounds.height) / 2)
 
     this.window.setPosition(x, y)
     this.window.show()

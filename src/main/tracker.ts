@@ -1,4 +1,5 @@
-import { insertActivity } from './database'
+import { insertActivity, getWorkDay } from './database'
+import { getWorkDayStartHour } from './store'
 import { isBlacklisted } from './blacklist'
 
 interface ActiveWinResult {
@@ -45,7 +46,7 @@ export class ActivityTracker {
       if (isBlacklisted(appName)) return
 
       const now = new Date()
-      const date = now.toISOString().slice(0, 10)
+      const date = getWorkDay(getWorkDayStartHour())
 
       insertActivity({
         date,

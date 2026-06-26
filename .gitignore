@@ -5,3 +5,10 @@ out
 .eslintcache
 *.log*
 *.tsbuildinfo
+
+# Claude Code local settings (contains API tokens)
+.claude/settings.json
+.claude/settings.local.json
+
+# v0 reference code (not part of the project)
+new_frontend/

@@ -1,11 +1,17 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 const electronAPI = {
-  getTodayActivities: (): Promise<Array<{ app_name: string; total_duration_sec: number; window_titles: string[] }>> =>
+  getTodayActivities: (): Promise<Array<{ app_name: string; window_title: string; total_duration_sec: number }>> =>
     ipcRenderer.invoke('activity:get-today'),
 
-  deleteTodayActivityByApp: (appName: string): Promise<number> =>
-    ipcRenderer.invoke('activity:delete-app', appName),
+  getActivitiesForRange: (
+    startDate: string,
+    endDate: string
+  ): Promise<Array<{ app_name: string; window_title: string; total_duration_sec: number }>> =>
+    ipcRenderer.invoke('activity:get-range', startDate, endDate),
+
+  deleteTodayActivityByApp: (appName: string, windowTitle?: string): Promise<number> =>
+    ipcRenderer.invoke('activity:delete-app', appName, windowTitle),
 
   onActivityUpdated: (callback: () => void): (() => void) => {
     const handler = (): void => callback()
@@ -19,6 +25,9 @@ const electronAPI = {
 
   generateReport: (ventText: string, style: string): Promise<void> =>
     ipcRenderer.invoke('report:generate', ventText, style),
+
+  generatePeriodReport: (ventText: string, style: string, startDate: string, endDate: string): Promise<void> =>
+    ipcRenderer.invoke('report:generate-period', ventText, style, startDate, endDate),
 
   onReportStreamChunk: (callback: (delta: string) => void): (() => void) => {
     const handler = (_event: unknown, delta: string): void => callback(delta)

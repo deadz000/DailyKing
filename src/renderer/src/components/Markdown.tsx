@@ -10,7 +10,7 @@ function renderInline(text: string): ReactNode[] {
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index))
     }
-    parts.push(<strong key={match.index} className="font-semibold text-zinc-100">{match[1]}</strong>)
+    parts.push(<strong key={match.index} className="font-semibold text-foreground">{match[1]}</strong>)
     lastIndex = regex.lastIndex
   }
 
@@ -30,7 +30,7 @@ function renderBlock(text: string): ReactNode[] {
   const flushList = (): void => {
     if (listItems.length > 0) {
       elements.push(
-        <ul key={key++} className="space-y-0.5 ml-1 my-1">
+        <ul key={key++} className="space-y-1.5 ml-1 my-2">
           {listItems}
         </ul>
       )
@@ -44,28 +44,29 @@ function renderBlock(text: string): ReactNode[] {
     if (trimmed.startsWith('### ')) {
       flushList()
       elements.push(
-        <h3 key={key++} className="text-xs font-medium text-zinc-400 mt-2 mb-1">
+        <h3 key={key++} className="text-xs font-medium text-muted-foreground mt-3 mb-1.5">
           {renderInline(trimmed.slice(4))}
         </h3>
       )
     } else if (trimmed.startsWith('## ')) {
       flushList()
       elements.push(
-        <h2 key={key++} className="text-sm font-semibold text-zinc-200 mt-3 mb-1.5">
+        <h2 key={key++} className="mt-4 mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary first:mt-0">
+          <span className="h-1 w-1 rounded-full bg-primary" />
           {renderInline(trimmed.slice(3))}
         </h2>
       )
     } else if (trimmed.startsWith('# ')) {
       flushList()
       elements.push(
-        <h1 key={key++} className="text-base font-bold text-zinc-100 mt-3 mb-2">
+        <h1 key={key++} className="text-base font-bold mt-4 mb-2 first:mt-0">
           {renderInline(trimmed.slice(2))}
         </h1>
       )
-    } else if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+    } else if (trimmed.startsWith('- ') || trimmed.startsWith('· ') || trimmed.startsWith('• ')) {
       listItems.push(
-        <li key={key++} className="flex gap-1.5 text-sm text-zinc-300 leading-relaxed">
-          <span className="text-zinc-500 shrink-0">•</span>
+        <li key={key++} className="flex gap-2 text-sm leading-relaxed text-foreground/85">
+          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" />
           <span>{renderInline(trimmed.slice(2))}</span>
         </li>
       )
@@ -74,7 +75,7 @@ function renderBlock(text: string): ReactNode[] {
     } else {
       flushList()
       elements.push(
-        <p key={key++} className="text-sm text-zinc-300 leading-relaxed my-0.5">
+        <p key={key++} className="text-sm leading-relaxed text-foreground/90 my-1">
           {renderInline(trimmed)}
         </p>
       )

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 
 interface OnBoardingProps {
   onComplete: () => void
@@ -31,15 +30,17 @@ export function OnBoarding({ onComplete }: OnBoardingProps) {
   return (
     <div className="space-y-4 py-2">
       <div className="text-center space-y-1">
-        <p className="text-2xl">🐴</p>
-        <h2 className="text-sm font-semibold text-zinc-200">欢迎使用牛马日报王</h2>
-        <p className="text-xs text-zinc-500 leading-relaxed">
+        <span className="grid h-10 w-10 mx-auto place-items-center rounded-xl bg-primary/15 text-2xl">
+          🐴
+        </span>
+        <h2 className="text-sm font-semibold">欢迎使用牛马日报王</h2>
+        <p className="text-xs text-muted-foreground leading-relaxed">
           配置你的 DeepSeek API Key 开始使用
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs text-zinc-400">DeepSeek API Key</label>
+        <label className="text-xs text-muted-foreground">DeepSeek API Key</label>
         <input
           type="password"
           value={apiKey}
@@ -48,10 +49,10 @@ export function OnBoarding({ onComplete }: OnBoardingProps) {
             setTestResult(null)
           }}
           placeholder="sk-..."
-          className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
         />
-        <p className="text-xs text-zinc-500">
-          前往 <span className="text-zinc-400">platform.deepseek.com</span> 获取
+        <p className="text-xs text-muted-foreground">
+          前往 <span className="text-primary">platform.deepseek.com</span> 获取
         </p>
       </div>
 
@@ -62,26 +63,23 @@ export function OnBoarding({ onComplete }: OnBoardingProps) {
       )}
 
       <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
+        <button
           onClick={onComplete}
-          className="flex-1"
+          className="flex-1 rounded-lg border border-border py-2 text-sm transition-colors hover:bg-accent"
         >
           稍后配置
-        </Button>
-        <Button
-          size="sm"
+        </button>
+        <button
           onClick={handleSaveAndContinue}
           disabled={testing || !apiKey.trim()}
-          className="flex-1"
+          className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {testing ? '测试中...' : '保存并继续'}
-        </Button>
+        </button>
       </div>
 
-      <div className="border-t border-zinc-800 pt-3">
-        <p className="text-xs text-zinc-500 text-center leading-relaxed">
+      <div className="border-t border-border pt-3">
+        <p className="text-xs text-muted-foreground text-center leading-relaxed">
           所有数据仅存储在你的本地，API Key 加密保存，<br/>
           不会上传至任何第三方服务器。
         </p>

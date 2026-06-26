@@ -1,6 +1,27 @@
 import Database from 'better-sqlite3'
 import { app } from 'electron'
 import path from 'path'
+import { getWorkDayStartHour } from './store'
+
+function toLocalDateStr(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function getWorkDay(startHour: number = 8): string {
+  const now = new Date()
+  const today = new Date(now)
+  if (now.getHours() < startHour) {
+    today.setDate(today.getDate() - 1)
+  }
+  return toLocalDateStr(today)
+}
+
+export function getCurrentWorkDay(): string {
+  return getWorkDay(getWorkDayStartHour())
+}
 
 let db: Database.Database | null = null
 
@@ -12,6 +33,23 @@ export function getDb(): Database.Database {
     initTables(db)
   }
   return db
+}
+
+function migrateSchema(db: Database.Database): void {
+  const columns = db.prepare("PRAGMA table_info(reports)").all() as Array<{ name: string }>
+  const columnNames = columns.map(c => c.name)
+
+  if (!columnNames.includes('report_type')) {
+    db.exec(`ALTER TABLE reports ADD COLUMN report_type TEXT NOT NULL DEFAULT 'daily'`)
+  }
+  if (!columnNames.includes('start_date')) {
+    db.exec(`ALTER TABLE reports ADD COLUMN start_date TEXT DEFAULT NULL`)
+  }
+  if (!columnNames.includes('end_date')) {
+    db.exec(`ALTER TABLE reports ADD COLUMN end_date TEXT DEFAULT NULL`)
+  }
+
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_reports_type ON reports(report_type)`)
 }
 
 function initTables(db: Database.Database): void {
@@ -33,11 +71,15 @@ function initTables(db: Database.Database): void {
       vent_text TEXT NOT NULL,
       style TEXT NOT NULL,
       content TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      report_type TEXT NOT NULL DEFAULT 'daily',
+      start_date TEXT DEFAULT NULL,
+      end_date TEXT DEFAULT NULL
     )
   `)
 
   db.exec(`CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date)`)
+  migrateSchema(db)
 }
 
 export interface Activity {
@@ -57,15 +99,20 @@ export function insertActivity(activity: Omit<Activity, 'id'>): void {
   stmt.run(activity.date, activity.app_name, activity.window_title, activity.duration_sec, activity.recorded_at)
 }
 
-export function getTodayActivities(): Activity[] {
+export function getTodayActivities(workDay?: string): Activity[] {
   const db = getDb()
-  const today = new Date().toISOString().slice(0, 10)
+  const date = workDay ?? getCurrentWorkDay()
   const stmt = db.prepare('SELECT * FROM activities WHERE date = ? ORDER BY recorded_at ASC')
-  return stmt.all(today) as Activity[]
+  return stmt.all(date) as Activity[]
 }
 
-export function deleteActivityByApp(date: string, appName: string): number {
+export function deleteActivityByApp(date: string, appName: string, windowTitle?: string): number {
   const db = getDb()
+  if (windowTitle !== undefined) {
+    const stmt = db.prepare('DELETE FROM activities WHERE date = ? AND app_name = ? AND window_title = ?')
+    const result = stmt.run(date, appName, windowTitle)
+    return result.changes
+  }
   const stmt = db.prepare('DELETE FROM activities WHERE date = ? AND app_name = ?')
   const result = stmt.run(date, appName)
   return result.changes
@@ -73,28 +120,39 @@ export function deleteActivityByApp(date: string, appName: string): number {
 
 export interface ActivitySummary {
   app_name: string
+  window_title: string
   total_duration_sec: number
-  window_titles: string[]
 }
 
-export function getTodaySummary(): ActivitySummary[] {
+export function getTodaySummary(workDay?: string): ActivitySummary[] {
   const db = getDb()
-  const today = new Date().toISOString().slice(0, 10)
+  const date = workDay ?? getCurrentWorkDay()
   const rows = db.prepare(`
     SELECT app_name,
-           SUM(duration_sec) as total_duration_sec,
-           GROUP_CONCAT(DISTINCT window_title) as titles
+           window_title,
+           SUM(duration_sec) as total_duration_sec
     FROM activities
     WHERE date = ?
-    GROUP BY app_name
+    GROUP BY app_name, window_title
     ORDER BY total_duration_sec DESC
-  `).all(today) as Array<{ app_name: string; total_duration_sec: number; titles: string }>
+  `).all(date) as Array<{ app_name: string; window_title: string; total_duration_sec: number }>
 
-  return rows.map((row) => ({
-    app_name: row.app_name,
-    total_duration_sec: row.total_duration_sec,
-    window_titles: row.titles ? row.titles.split(',').filter(Boolean) : []
-  }))
+  return rows
+}
+
+export function getActivitiesForDateRange(startDate: string, endDate: string): ActivitySummary[] {
+  const db = getDb()
+  const rows = db.prepare(`
+    SELECT app_name,
+           window_title,
+           SUM(duration_sec) as total_duration_sec
+    FROM activities
+    WHERE date >= ? AND date <= ?
+    GROUP BY app_name, window_title
+    HAVING SUM(duration_sec) >= 60
+    ORDER BY total_duration_sec DESC
+  `).all(startDate, endDate) as ActivitySummary[]
+  return rows
 }
 
 export interface Report {
@@ -104,14 +162,26 @@ export interface Report {
   style: string
   content: string
   created_at: string
+  report_type: 'daily' | 'period'
+  start_date: string | null
+  end_date: string | null
 }
 
 export function saveReport(report: Omit<Report, 'id'>): number {
   const db = getDb()
   const stmt = db.prepare(
-    'INSERT INTO reports (date, vent_text, style, content, created_at) VALUES (?, ?, ?, ?, ?)'
+    'INSERT INTO reports (date, vent_text, style, content, created_at, report_type, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   )
-  const result = stmt.run(report.date, report.vent_text, report.style, report.content, report.created_at)
+  const result = stmt.run(
+    report.date,
+    report.vent_text,
+    report.style,
+    report.content,
+    report.created_at,
+    report.report_type ?? 'daily',
+    report.start_date ?? null,
+    report.end_date ?? null
+  )
   return result.lastInsertRowid as number
 }
 
@@ -119,10 +189,13 @@ export function getRecentReports(days: number = 7): Report[] {
   const db = getDb()
   const cutoff = new Date()
   cutoff.setDate(cutoff.getDate() - days)
-  const cutoffStr = cutoff.toISOString().slice(0, 10)
-  const stmt = db.prepare(
-    'SELECT * FROM reports WHERE date >= ? ORDER BY created_at DESC'
-  )
+  const cutoffStr = toLocalDateStr(cutoff)
+  const stmt = db.prepare(`
+    SELECT * FROM reports
+    WHERE (report_type = 'daily' AND date >= ?)
+       OR report_type = 'period'
+    ORDER BY created_at DESC
+  `)
   return stmt.all(cutoffStr) as Report[]
 }
 
@@ -130,8 +203,8 @@ export function cleanupOldReports(days: number = 7): number {
   const db = getDb()
   const cutoff = new Date()
   cutoff.setDate(cutoff.getDate() - days)
-  const cutoffStr = cutoff.toISOString().slice(0, 10)
-  const stmt = db.prepare('DELETE FROM reports WHERE date < ?')
+  const cutoffStr = toLocalDateStr(cutoff)
+  const stmt = db.prepare("DELETE FROM reports WHERE date < ? AND report_type = 'daily'")
   const result = stmt.run(cutoffStr)
   return result.changes
 }

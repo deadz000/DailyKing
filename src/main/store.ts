@@ -10,6 +10,9 @@ interface StoreSchema {
   customBlacklist: string[]
   autoStart: boolean
   closeAction: 'ask' | 'minimize' | 'quit'
+  workDayStartHour: number
+  hasSeenTutorial: boolean
+  theme: 'dark' | 'light'
 }
 
 const store = new Store<StoreSchema>({
@@ -19,6 +22,9 @@ const store = new Store<StoreSchema>({
     customBlacklist: [],
     autoStart: false,
     closeAction: 'ask',
+    workDayStartHour: 8,
+    hasSeenTutorial: false,
+    theme: 'dark',
   },
 })
 
@@ -77,6 +83,12 @@ export function getSetting(key: string): unknown {
       return store.get('autoStart', false)
     case 'closeAction':
       return store.get('closeAction', 'ask')
+    case 'workDayStartHour':
+      return getWorkDayStartHour()
+    case 'hasSeenTutorial':
+      return store.get('hasSeenTutorial', false)
+    case 'theme':
+      return getTheme()
     default:
       return null
   }
@@ -99,6 +111,15 @@ export function setSetting(key: string, value: unknown): void {
     case 'closeAction':
       store.set('closeAction', value as 'ask' | 'minimize' | 'quit')
       break
+    case 'workDayStartHour':
+      setWorkDayStartHour(value as number)
+      break
+    case 'hasSeenTutorial':
+      store.set('hasSeenTutorial', value as boolean)
+      break
+    case 'theme':
+      setTheme(value as 'dark' | 'light')
+      break
   }
 }
 
@@ -108,4 +129,21 @@ export function getCloseAction(): 'ask' | 'minimize' | 'quit' {
 
 export function setCloseAction(action: 'ask' | 'minimize' | 'quit'): void {
   store.set('closeAction', action)
+}
+
+export function getWorkDayStartHour(): number {
+  return store.get('workDayStartHour', 8)
+}
+
+export function setWorkDayStartHour(hour: number): void {
+  const clamped = Math.max(0, Math.min(12, Math.round(hour)))
+  store.set('workDayStartHour', clamped)
+}
+
+export function getTheme(): 'dark' | 'light' {
+  return store.get('theme', 'dark')
+}
+
+export function setTheme(theme: 'dark' | 'light'): void {
+  store.set('theme', theme)
 }

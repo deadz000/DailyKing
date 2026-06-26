@@ -1,5 +1,21 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import { ChevronRight, X } from 'lucide-react'
 import { useActivities } from '@/hooks/useActivities'
+import { cn } from '@/lib/utils'
+
+/** 进程名友好化映射 */
+const PROCESS_ALIAS: Record<string, string> = {
+  'WXWork.exe': '企业微信',
+  'Weixin.exe': '微信',
+  'Feishu.exe': '飞书',
+  'Code.exe': 'Visual Studio Code',
+  'msedge.exe': 'Microsoft Edge',
+  'explorer.exe': 'Windows 资源管理器',
+  'LockApp.exe': '锁屏 / 离开',
+  'WindowsTerminal.exe': 'Windows Terminal',
+  'Notion.exe': 'Notion',
+  'ChatGPT.exe': 'ChatGPT',
+}
 
 function formatDuration(totalSec: number): string {
   const hours = Math.floor(totalSec / 3600)
@@ -8,17 +24,63 @@ function formatDuration(totalSec: number): string {
   return `${minutes}m`
 }
 
-export function ActivityPanel() {
-  const { activities, loading, refetch } = useActivities()
+interface AppGroup {
+  app_name: string
+  friendly_name: string
+  total_duration_sec: number
+  items: Array<{ window_title: string; total_duration_sec: number }>
+}
+
+interface ActivityPanelProps {
+  startDate?: string
+  endDate?: string
+}
+
+export function ActivityPanel({ startDate, endDate }: ActivityPanelProps) {
+  const { activities, loading, refetch } = useActivities(startDate, endDate)
   const [expanded, setExpanded] = useState(false)
+  const [expandedApps, setExpandedApps] = useState<Set<string>>(new Set())
   const [removing, setRemoving] = useState<string | null>(null)
+
+  const groups = useMemo<AppGroup[]>(() => {
+    const map = new Map<string, AppGroup>()
+    for (const a of activities) {
+      let group = map.get(a.app_name)
+      if (!group) {
+        group = {
+          app_name: a.app_name,
+          friendly_name: PROCESS_ALIAS[a.app_name] || a.app_name.replace(/\.exe$/i, ''),
+          total_duration_sec: 0,
+          items: [],
+        }
+        map.set(a.app_name, group)
+      }
+      group.total_duration_sec += a.total_duration_sec
+      group.items.push({ window_title: a.window_title, total_duration_sec: a.total_duration_sec })
+    }
+    return Array.from(map.values()).sort((a, b) => b.total_duration_sec - a.total_duration_sec)
+  }, [activities])
+
+  const maxDuration = Math.max(...groups.map((g) => g.total_duration_sec), 1)
+
+  const toggleApp = (appName: string): void => {
+    setExpandedApps((prev) => {
+      const next = new Set(prev)
+      if (next.has(appName)) {
+        next.delete(appName)
+      } else {
+        next.add(appName)
+      }
+      return next
+    })
+  }
 
   if (loading) {
     return (
-      <div className="py-3">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-4 h-4 bg-zinc-700 rounded animate-pulse" />
-          <div className="h-4 w-24 bg-zinc-700 rounded animate-pulse" />
+      <div className="rounded-xl border border-border bg-card/40 px-3.5 py-3">
+        <div className="flex items-center gap-2">
+          <div className="h-4 w-4 animate-pulse rounded bg-muted" />
+          <div className="h-4 w-24 animate-pulse rounded bg-muted" />
         </div>
       </div>
     )
@@ -26,73 +88,123 @@ export function ActivityPanel() {
 
   if (activities.length === 0) {
     return (
-      <div className="py-6 text-center">
-        <p className="text-zinc-400 text-sm">👀 还没抓到活动记录</p>
-        <p className="text-zinc-500 text-xs mt-1.5 leading-relaxed">
+      <section className="rounded-xl border border-border bg-card/40 px-3.5 py-4 text-center">
+        <p className="text-sm text-muted-foreground">👀 还没抓到活动记录</p>
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground/70">
           保持本程序运行，打开你要工作的窗口，<br/>
           我会自动帮你记录今天干了什么
         </p>
-      </div>
+      </section>
     )
   }
 
-  const handleDelete = async (appName: string): Promise<void> => {
-    setRemoving(appName)
-    await window.electronAPI.deleteTodayActivityByApp(appName)
+  const handleDelete = async (appName: string, windowTitle: string): Promise<void> => {
+    const key = `${appName}::${windowTitle}`
+    setRemoving(key)
+    await window.electronAPI.deleteTodayActivityByApp(appName, windowTitle)
     await refetch()
     setRemoving(null)
   }
 
+  const totalSec = activities.reduce((sum, a) => sum + a.total_duration_sec, 0)
+
   return (
-    <div className="py-2">
+    <section className="rounded-xl border border-border bg-card/40">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-2 w-full text-left hover:bg-zinc-900 rounded px-2 py-1 -mx-2 transition-colors"
+        className="flex w-full items-center gap-2 px-3.5 py-3 text-left"
       >
-        <span className="text-xs text-zinc-500">{expanded ? '▼' : '▶'}</span>
-        <span className="text-xs text-zinc-400">
-          今日轨迹 · {activities.length} 个应用
+        <ChevronRight
+          className={cn(
+            'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
+            expanded && 'rotate-90',
+          )}
+        />
+        <span className="text-sm font-medium">今日轨迹</span>
+        <span className="text-xs text-muted-foreground">
+          {groups.length} 个应用 · 共 {formatDuration(totalSec)}
         </span>
         {expanded && (
-          <span className="text-xs text-zinc-500 ml-auto">点击 ✕ 移除不想展示的轨迹</span>
+          <span className="ml-auto text-[11px] text-muted-foreground">
+            点击 ✕ 移除不想展示的轨迹
+          </span>
         )}
       </button>
 
       {expanded && (
-        <div className="mt-2 space-y-1">
-          {activities.map((item, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between px-3 py-1.5 bg-zinc-900 rounded group"
-            >
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-zinc-200 truncate">{item.app_name}</p>
-                {item.window_titles.length > 0 && (
-                  <p className="text-xs text-zinc-500 truncate">
-                    {item.window_titles.slice(0, 3).join(' · ')}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 ml-2 shrink-0">
-                <span className="text-xs text-zinc-400">
-                  {formatDuration(item.total_duration_sec)}
-                </span>
+        <ul className="space-y-0.5 px-2 pb-2">
+          {groups.map((group) => {
+            const ratio = group.total_duration_sec / maxDuration
+            return (
+              <li key={group.app_name}>
                 <button
-                  onClick={() => handleDelete(item.app_name)}
-                  disabled={removing === item.app_name}
-                  className="text-zinc-600 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50"
-                  title={`移除 ${item.app_name} 的轨迹`}
+                  onClick={() => toggleApp(group.app_name)}
+                  className="group relative w-full overflow-hidden rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent/60"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M18 6 6 18" />
-                    <path d="m6 6 12 12" />
-                  </svg>
+                  {/* 时长占比条 */}
+                  <span
+                    className="pointer-events-none absolute inset-y-0 left-0 rounded-lg bg-primary/10"
+                    style={{ width: `${Math.max(ratio * 100, 4)}%` }}
+                    aria-hidden
+                  />
+                  <div className="relative flex items-center gap-2">
+                    <ChevronRight
+                      className={cn(
+                        'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
+                        expandedApps.has(group.app_name) && 'rotate-90',
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {group.friendly_name}
+                      {group.items.length > 1 && (
+                        <span className="ml-1.5 text-[11px] text-muted-foreground">
+                          {group.items.length} 个窗口
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                      {formatDuration(group.total_duration_sec)}
+                    </span>
+                  </div>
+                  {/* 悬停显示原始进程名 */}
+                  <div className="relative mt-0.5 ml-5 text-[11px] text-muted-foreground/60 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                    {group.app_name}
+                  </div>
                 </button>
-              </div>
-            </div>
-          ))}
-        </div>
+
+                {expandedApps.has(group.app_name) && group.items.length > 1 && (
+                  <div className="ml-6 mt-0.5 space-y-0.5">
+                    {group.items.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="group/item flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-accent/40"
+                      >
+                        <p className="flex-1 min-w-0 truncate text-xs text-muted-foreground">
+                          {item.window_title || '（无标题）'}
+                        </p>
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                          {formatDuration(item.total_duration_sec)}
+                        </span>
+                        <button
+                          onClick={() => handleDelete(group.app_name, item.window_title)}
+                          disabled={removing === `${group.app_name}::${item.window_title}`}
+                          className={cn(
+                            'grid h-5 w-5 shrink-0 place-items-center rounded text-muted-foreground transition-opacity hover:bg-destructive/20 hover:text-destructive',
+                            'opacity-0 group-hover/item:opacity-100 disabled:opacity-50',
+                          )}
+                          title="移除该条轨迹"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
       )}
-    </div>
+    </section>
   )
 }

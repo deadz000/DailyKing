@@ -15,11 +15,12 @@ let tracker: ActivityTracker | null = null
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 380,
-    height: 600,
+    width: 480,
+    height: 680,
+    minWidth: 400,
+    minHeight: 500,
     show: false,
     frame: false,
-    resizable: false,
     skipTaskbar: false,
     icon: path.join(__dirname, '../../resources/icon.ico'),
     webPreferences: {

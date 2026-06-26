@@ -3,9 +3,10 @@ import { ReactNode, useEffect, useState } from 'react'
 interface PanelLayoutProps {
   children: ReactNode
   onSettingsClick?: () => void
+  onHelpClick?: () => void
 }
 
-export function PanelLayout({ children, onSettingsClick }: PanelLayoutProps) {
+export function PanelLayout({ children, onSettingsClick, onHelpClick }: PanelLayoutProps) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -29,6 +30,17 @@ export function PanelLayout({ children, onSettingsClick }: PanelLayoutProps) {
           <h1 className="text-sm font-semibold tracking-tight">牛马日报王</h1>
         </div>
         <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          <button
+            onClick={onHelpClick}
+            className="text-zinc-400 hover:text-zinc-200 transition-colors p-1 rounded hover:bg-zinc-800"
+            title="使用帮助"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <path d="M12 17h.01"/>
+            </svg>
+          </button>
           <button
             onClick={onSettingsClick}
             className="text-zinc-400 hover:text-zinc-200 transition-colors p-1 rounded hover:bg-zinc-800"

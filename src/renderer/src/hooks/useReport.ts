@@ -2,13 +2,22 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 
 export type ReportStatus = 'idle' | 'generating' | 'done' | 'error'
 
+interface GenerateOptions {
+  type?: 'daily' | 'period'
+  startDate?: string
+  endDate?: string
+}
+
 export function useReport() {
   const [status, setStatus] = useState<ReportStatus>('idle')
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
   const cleanupRef = useRef<Array<() => void>>([])
 
-  const generate = useCallback(async (ventText: string, style: string) => {
+  const generate = useCallback(async (ventText: string, style: string, options?: GenerateOptions) => {
+    // Clean up old listeners first to prevent duplicate chunk accumulation
+    cleanupRef.current.forEach((fn) => fn())
+
     setStatus('generating')
     setContent('')
     setError('')
@@ -29,7 +38,11 @@ export function useReport() {
     cleanupRef.current = [cleanupChunk, cleanupEnd, cleanupError]
 
     try {
-      await window.electronAPI.generateReport(ventText, style)
+      if (options?.type === 'period' && options.startDate && options.endDate) {
+        await window.electronAPI.generatePeriodReport(ventText, style, options.startDate, options.endDate)
+      } else {
+        await window.electronAPI.generateReport(ventText, style)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : '生成失败')
       setStatus('error')

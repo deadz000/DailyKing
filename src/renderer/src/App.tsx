@@ -1,82 +1,81 @@
 import { useState, useEffect } from 'react'
-import { PanelLayout } from '@/components/PanelLayout'
-import { ActivityPanel } from '@/components/ActivityPanel'
-import { VentInput } from '@/components/VentInput'
-import { StylePicker } from '@/components/StylePicker'
-import { ReportViewer } from '@/components/ReportViewer'
-import { SettingsPanel } from '@/components/SettingsPanel'
-import { HistoryList } from '@/components/HistoryList'
+import { TitleBar } from '@/components/TitleBar'
+import { SideNav, type ViewId } from '@/components/SideNav'
+import { TodayView } from '@/components/TodayView'
+import { ReportsView } from '@/components/ReportsView'
+import { SettingsView } from '@/components/SettingsView'
 import { OnBoarding } from '@/components/OnBoarding'
-import { Button } from '@/components/ui/button'
-import { useReport } from '@/hooks/useReport'
+import { HelpModal } from '@/components/HelpModal'
 
 function App() {
-  const [style, setStyle] = useState('alibaba')
-  const [showSettings, setShowSettings] = useState(false)
+  const [view, setView] = useState<ViewId>('today')
   const [onBoarded, setOnBoarded] = useState(false)
-  const { status, content, error, generate, reset } = useReport()
+  const [showHelp, setShowHelp] = useState(false)
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
 
   useEffect(() => {
     window.electronAPI.getSetting('apiKey').then((val) => {
-      setOnBoarded(val === '***set***')
+      const isOnboarded = val === '***set***'
+      setOnBoarded(isOnboarded)
+    })
+    window.electronAPI.getSetting('hasSeenTutorial').then((seen) => {
+      if (!seen) {
+        setShowHelp(true)
+      }
+    })
+    window.electronAPI.getSetting('theme').then((val) => {
+      const t = val === 'light' ? 'light' : 'dark'
+      setTheme(t)
+      document.documentElement.classList.toggle('light', t === 'light')
     })
   }, [])
 
+  const toggleTheme = (): void => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    document.documentElement.classList.toggle('light', next === 'light')
+    window.electronAPI.setSetting('theme', next)
+  }
+
   useEffect(() => {
     const unsub = window.electronAPI.onNavigateSettings(() => {
-      setShowSettings(true)
+      setView('settings')
     })
     return unsub
   }, [])
 
-  const handleSubmit = (ventText: string): void => {
-    generate(ventText, style)
-  }
-
-  const isGenerating = status === 'generating'
-
   return (
-    <PanelLayout
-      onSettingsClick={() => {
-        setOnBoarded(true)
-        setShowSettings(!showSettings)
-      }}
-    >
+    <main className="flex h-svh w-full flex-col overflow-hidden bg-background">
+      <TitleBar onHelp={() => setShowHelp(true)} theme={theme} onToggleTheme={toggleTheme} />
+
       {!onBoarded ? (
-        <OnBoarding onComplete={() => setOnBoarded(true)} />
-      ) : showSettings ? (
-        <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          <OnBoarding onComplete={() => setOnBoarded(true)} />
+        </div>
       ) : (
-        <div className="space-y-3">
-          <ActivityPanel />
-
-          <div className="border-t border-zinc-800 pt-3">
-            <StylePicker value={style} onChange={setStyle} disabled={isGenerating} />
+        <div className="flex min-h-0 flex-1">
+          <SideNav active={view} onChange={setView} />
+          <div className="min-w-0 flex-1 overflow-y-auto px-4 py-4" style={{ scrollbarGutter: 'stable' }}>
+            {view === 'today' && <TodayView />}
+            {view === 'reports' && <ReportsView />}
+            {view === 'settings' && <SettingsView />}
           </div>
-
-          <VentInput onSubmit={handleSubmit} disabled={isGenerating} />
-
-          {error && (
-            <div className="bg-red-950/50 border border-red-900 rounded-md px-3 py-2">
-              <p className="text-xs text-red-400">{error}</p>
-              <button onClick={reset} className="text-xs text-red-300 underline mt-1">
-                重试
-              </button>
-            </div>
-          )}
-
-          <ReportViewer content={content} isGenerating={isGenerating} />
-
-          {status === 'done' && (
-            <Button onClick={reset} size="sm" variant="outline" className="w-full">
-              重新生成
-            </Button>
-          )}
-
-          <HistoryList />
         </div>
       )}
-    </PanelLayout>
+
+      <footer className="shrink-0 border-t border-border py-2 text-center text-[11px] text-muted-foreground">
+        拖拽标题栏移动窗口 · 关闭窗口最小化到托盘
+      </footer>
+
+      {showHelp && (
+        <HelpModal
+          onClose={() => {
+            setShowHelp(false)
+            window.electronAPI.setSetting('hasSeenTutorial', true)
+          }}
+        />
+      )}
+    </main>
   )
 }
 
