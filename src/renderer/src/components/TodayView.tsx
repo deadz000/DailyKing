@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Loader2, Sparkles, Check, Copy, RotateCcw } from 'lucide-react'
 import { useReport } from '@/hooks/useReport'
 import { ActivityPanel } from './ActivityPanel'
+import { DateRangePicker } from './DateRangePicker'
 import { Markdown } from './Markdown'
 import { cn } from '@/lib/utils'
 
@@ -20,16 +21,39 @@ function getTodayLabel(): string {
   return `${month}月${day}日 ${weekday}`
 }
 
+function toDateStr(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
 export function TodayView() {
   const [style, setStyle] = useState('alibaba')
   const [note, setNote] = useState('')
   const [copied, setCopied] = useState(false)
+  const [reportType, setReportType] = useState<'daily' | 'period'>('daily')
+  const [periodStartDate, setPeriodStartDate] = useState(() => {
+    const d = new Date()
+    d.setDate(d.getDate() - 6)
+    return toDateStr(d)
+  })
+  const [periodEndDate, setPeriodEndDate] = useState(() => toDateStr(new Date()))
   const { status, content, error, generate, reset } = useReport()
 
   const isGenerating = status === 'generating'
+  const isPeriod = reportType === 'period'
 
   const handleGenerate = (): void => {
-    generate(note.trim(), style)
+    if (isPeriod) {
+      generate(note.trim(), style, {
+        type: 'period',
+        startDate: periodStartDate,
+        endDate: periodEndDate,
+      })
+    } else {
+      generate(note.trim(), style)
+    }
   }
 
   const handleKey = (e: React.KeyboardEvent<HTMLTextAreaElement>): void => {
@@ -50,12 +74,61 @@ export function TodayView() {
     }
   }
 
+  const reportTitle = isPeriod
+    ? `${periodStartDate} ~ ${periodEndDate} 阶段报告`
+    : `${getTodayLabel()} 日报`
+
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs text-muted-foreground">今天</p>
-        <h1 className="text-lg font-semibold tracking-tight">{getTodayLabel()}</h1>
+        <p className="text-xs text-muted-foreground">
+          {isPeriod ? '阶段报告' : '今天'}
+        </p>
+        <h1 className="text-lg font-semibold tracking-tight">
+          {isPeriod ? `${periodStartDate} ~ ${periodEndDate}` : getTodayLabel()}
+        </h1>
       </div>
+
+      {/* Report type toggle */}
+      <div className="flex items-center gap-1 rounded-lg bg-elevated p-1">
+        <button
+          onClick={() => setReportType('daily')}
+          disabled={isGenerating}
+          className={cn(
+            'flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
+            !isPeriod
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          日报
+        </button>
+        <button
+          onClick={() => setReportType('period')}
+          disabled={isGenerating}
+          className={cn(
+            'flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
+            isPeriod
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          阶段报告
+        </button>
+      </div>
+
+      {/* Date range picker (period mode only) */}
+      {isPeriod && !content && !isGenerating && (
+        <DateRangePicker
+          startDate={periodStartDate}
+          endDate={periodEndDate}
+          onChange={(s, e) => {
+            setPeriodStartDate(s)
+            setPeriodEndDate(e)
+          }}
+          disabled={isGenerating}
+        />
+      )}
 
       {/* Generate Panel */}
       {!content && !isGenerating && (
@@ -105,7 +178,7 @@ export function TodayView() {
               className="flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               <Sparkles className="h-4 w-4" />
-              生成日报
+              {isPeriod ? '生成阶段报告' : '生成日报'}
             </button>
           </div>
         </section>
@@ -138,9 +211,7 @@ export function TodayView() {
               <Sparkles className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-semibold">
-                {getTodayLabel()} 日报
-              </h2>
+              <h2 className="truncate text-sm font-semibold">{reportTitle}</h2>
               <p className="text-[11px] text-muted-foreground">
                 {STYLES.find(s => s.id === style)?.label} 风格
               </p>
@@ -193,7 +264,10 @@ export function TodayView() {
       )}
 
       {/* Activity Track */}
-      <ActivityPanel />
+      <ActivityPanel
+        startDate={isPeriod ? periodStartDate : undefined}
+        endDate={isPeriod ? periodEndDate : undefined}
+      />
     </div>
   )
 }
