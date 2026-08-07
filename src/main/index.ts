@@ -12,6 +12,7 @@ import { setCustomBlacklist as syncBlacklistModule } from './blacklist'
 let mainWindow: BrowserWindow | null = null
 let trayManager: TrayManager | null = null
 let tracker: ActivityTracker | null = null
+let isQuitting = false
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -22,7 +23,10 @@ function createWindow(): void {
     show: false,
     frame: false,
     skipTaskbar: false,
-    icon: path.join(__dirname, '../../resources/icon.ico'),
+    icon: path.join(
+      __dirname,
+      process.platform === 'win32' ? '../../resources/icon.ico' : '../../resources/icon.png'
+    ),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
@@ -36,7 +40,7 @@ function createWindow(): void {
   })
 
   mainWindow.on('close', (e) => {
-    if (!mainWindow || (mainWindow as any)._isQuitting) return
+    if (!mainWindow || isQuitting) return
 
     const action = getCloseAction()
 
@@ -47,6 +51,9 @@ function createWindow(): void {
     }
 
     if (action === 'quit') {
+      e.preventDefault()
+      isQuitting = true
+      app.quit()
       return
     }
 
@@ -60,7 +67,7 @@ function createWindow(): void {
         title: '牛马日报王',
         message: '你要最小化到托盘还是退出程序？',
         checkboxLabel: '以后不再提示',
-        checkboxChecked: false,
+        checkboxChecked: false
       })
       .then(({ response, checkboxChecked }) => {
         if (!mainWindow) return
@@ -70,12 +77,16 @@ function createWindow(): void {
         }
 
         if (response === 1) {
-          ;(mainWindow as any)._isQuitting = true
+          isQuitting = true
           app.quit()
         } else {
           mainWindow.hide()
         }
       })
+  })
+
+  mainWindow.on('closed', () => {
+    mainWindow = null
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -89,6 +100,8 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
+
+app.setName('牛马日报王')
 
 app.whenReady().then(async () => {
   syncBlacklistModule(getCustomBlacklist())
@@ -112,16 +125,20 @@ app.whenReady().then(async () => {
   }
 })
 
-app.on('window-all-closed', () => {
-  tracker?.stop()
-  trayManager?.destroy()
-  closeDb()
-  if (process.platform !== 'darwin') {
-    app.quit()
+app.on('activate', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show()
+    mainWindow.focus()
   }
 })
 
+app.on('window-all-closed', () => {
+  app.quit()
+})
+
 app.on('before-quit', () => {
+  isQuitting = true
   tracker?.stop()
+  trayManager?.destroy()
   closeDb()
 })

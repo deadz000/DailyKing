@@ -17,20 +17,24 @@
 
 ## 安装
 
-1. 从 [Releases](../../releases) 下载最新 `.exe` 安装包
+1. 从 [Releases](../../releases) 下载 Windows `.exe` 或 macOS `.dmg` 安装包
 2. 双击安装，按提示完成
 3. 启动后在系统托盘找到 🐴 图标
 4. 按引导完成使用教程和 DeepSeek API Key 配置（前往 [platform.deepseek.com](https://platform.deepseek.com) 获取）
 
+macOS 首次启动后，请按系统提示在「系统设置 → 隐私与安全性 → 屏幕与系统音频录制」中允许牛马日报王读取窗口标题。应用不会截取或保存屏幕画面。未使用 Apple Developer ID 签名和公证的本地开发构建需在 Finder 中右键应用并选择「打开」。
+
 ## 使用
 
 ### 日报
+
 1. 正常使用电脑，程序在后台静默记录
 2. 点击托盘图标打开面板，进入「今日」页
 3. 选择风格，输入吐槽（可选），点击「生成日报」
 4. 复制全文，粘贴到公司日报系统
 
 ### 阶段报告
+
 1. 进入「报告」页，选择「阶段」标签
 2. 或在今日页切换到阶段报告模式，选择日期范围
 3. 支持快捷选择：本周 / 上周 / 本月 / 最近7天
@@ -38,7 +42,7 @@
 ## 隐私
 
 - 活动数据仅存储在你的电脑本地（SQLite 数据库）
-- API Key 使用系统级加密（Windows DPAPI / safeStorage）保存
+- API Key 使用 Electron safeStorage 调用系统级加密（Windows DPAPI / macOS Keychain）保存
 - 窗口标题仅在本地用于 AI 生成，不经过任何中间服务器
 - 黑名单过滤确保敏感应用不会被采集
 
@@ -49,6 +53,7 @@ npm install
 npm run dev         # 开发模式
 npm run build       # 生产构建
 npm run build:win   # 打包 Windows 安装包
+npm run build:mac   # 打包当前 Mac 架构的 DMG 和 ZIP
 ```
 
 ## 技术栈

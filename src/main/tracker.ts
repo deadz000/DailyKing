@@ -37,7 +37,13 @@ export class ActivityTracker {
   private async poll(): Promise<void> {
     try {
       const activeWin = await import('active-win')
-      const result = (await activeWin.default()) as ActiveWinResult | undefined
+      // Window titles need Screen Recording permission on macOS. URL collection is
+      // not used, so skip the separate Accessibility permission prompt.
+      const options =
+        process.platform === 'darwin'
+          ? { accessibilityPermission: false, screenRecordingPermission: true }
+          : undefined
+      const result = (await activeWin.default(options)) as ActiveWinResult | undefined
       if (!result) return
 
       const appName = result.owner.name
@@ -53,7 +59,7 @@ export class ActivityTracker {
         app_name: appName,
         window_title: windowTitle,
         duration_sec: POLL_DURATION_SEC,
-        recorded_at: now.toISOString(),
+        recorded_at: now.toISOString()
       })
 
       this.onUpdate?.()
