@@ -18,7 +18,7 @@ export class TrayManager {
     const contextMenu = Menu.buildFromTemplate([
       {
         label: '打开主界面',
-        click: () => this.showWindowCentered(),
+        click: () => this.showWindowCentered()
       },
       {
         label: '设置',
@@ -27,18 +27,15 @@ export class TrayManager {
           if (this.window) {
             this.window.webContents.send('navigate:settings')
           }
-        },
+        }
       },
       { type: 'separator' },
       {
         label: '退出牛马日报王',
         click: () => {
-          if (this.window) {
-            ;(this.window as any)._isQuitting = true
-          }
           app.quit()
-        },
-      },
+        }
+      }
     ])
     this.tray.setContextMenu(contextMenu)
   }
@@ -63,15 +60,19 @@ export class TrayManager {
     })
 
     const winBounds = this.window.getBounds()
-    const displayBounds = display.bounds
+    const workArea = display.workArea
 
-    // Center window horizontally over tray icon
     let x = Math.round(trayBounds.x + trayBounds.width / 2 - winBounds.width / 2)
-    // Position window above tray (Windows taskbar is at bottom)
-    const y = Math.round(trayBounds.y - winBounds.height)
+    const trayCenterY = trayBounds.y + trayBounds.height / 2
+    const workAreaCenterY = workArea.y + workArea.height / 2
+    let y = Math.round(
+      trayCenterY < workAreaCenterY
+        ? trayBounds.y + trayBounds.height
+        : trayBounds.y - winBounds.height
+    )
 
-    // Clamp x to stay within display
-    x = Math.max(displayBounds.x, Math.min(x, displayBounds.x + displayBounds.width - winBounds.width))
+    x = Math.max(workArea.x, Math.min(x, workArea.x + workArea.width - winBounds.width))
+    y = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - winBounds.height))
 
     this.window.setPosition(x, y)
     this.window.show()
@@ -82,11 +83,11 @@ export class TrayManager {
     if (!this.window) return
 
     const display = screen.getPrimaryDisplay()
-    const displayBounds = display.bounds
+    const workArea = display.workArea
     const winBounds = this.window.getBounds()
 
-    const x = Math.round(displayBounds.x + (displayBounds.width - winBounds.width) / 2)
-    const y = Math.round(displayBounds.y + (displayBounds.height - winBounds.height) / 2)
+    const x = Math.round(workArea.x + (workArea.width - winBounds.width) / 2)
+    const y = Math.round(workArea.y + (workArea.height - winBounds.height) / 2)
 
     this.window.setPosition(x, y)
     this.window.show()
