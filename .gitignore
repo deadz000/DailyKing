@@ -25,3 +25,23 @@ src/renderer/src/components/SettingsPanel.tsx
 src/renderer/src/components/PanelLayout.tsx
 src/renderer/src/components/ui/
 components.json
+
+# Electron runtime artifacts (unpacked app files run from project root)
+/dailyking.exe
+/Uninstall\ dailyking.exe
+/uninstallerIcon.ico
+/*.dll
+/*.pak
+/icudtl.dat
+/snapshot_blob.bin
+/v8_context_snapshot.bin
+/locales/
+/LICENSE.electron.txt
+/LICENSES.chromium.html
+/resources/app.asar
+/resources/app.asar.unpacked/
+/resources/app-update.yml
+/resources/elevate.exe
+/vk_swiftshader.dll
+/vk_swiftshader_icd.json
+/vulkan-1.dll

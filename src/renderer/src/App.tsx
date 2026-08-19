@@ -7,7 +7,7 @@ import { SettingsView } from '@/components/SettingsView'
 import { OnBoarding } from '@/components/OnBoarding'
 import { HelpModal } from '@/components/HelpModal'
 
-function App() {
+function App(): React.JSX.Element {
   const [view, setView] = useState<ViewId>('today')
   const [onBoarded, setOnBoarded] = useState(false)
   const [showHelp, setShowHelp] = useState(false)

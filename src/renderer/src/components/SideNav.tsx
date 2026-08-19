@@ -14,7 +14,7 @@ interface SideNavProps {
   onChange: (v: ViewId) => void
 }
 
-export function SideNav({ active, onChange }: SideNavProps) {
+export function SideNav({ active, onChange }: SideNavProps): React.JSX.Element {
   return (
     <nav className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-background py-3">
       {ITEMS.map(({ id, label, icon: Icon }) => {

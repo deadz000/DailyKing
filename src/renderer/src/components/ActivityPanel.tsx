@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { ChevronRight, X } from 'lucide-react'
+import { ChevronRight, X, Ban } from 'lucide-react'
 import { useActivities } from '@/hooks/useActivities'
 import { cn } from '@/lib/utils'
 
@@ -36,11 +36,12 @@ interface ActivityPanelProps {
   endDate?: string
 }
 
-export function ActivityPanel({ startDate, endDate }: ActivityPanelProps) {
+export function ActivityPanel({ startDate, endDate }: ActivityPanelProps): React.JSX.Element {
   const { activities, loading, refetch } = useActivities(startDate, endDate)
   const [expanded, setExpanded] = useState(false)
   const [expandedApps, setExpandedApps] = useState<Set<string>>(new Set())
   const [removing, setRemoving] = useState<string | null>(null)
+  const [blacklisting, setBlacklisting] = useState<string | null>(null)
 
   const groups = useMemo<AppGroup[]>(() => {
     const map = new Map<string, AppGroup>()
@@ -101,9 +102,23 @@ export function ActivityPanel({ startDate, endDate }: ActivityPanelProps) {
   const handleDelete = async (appName: string, windowTitle: string): Promise<void> => {
     const key = `${appName}::${windowTitle}`
     setRemoving(key)
-    await window.electronAPI.deleteTodayActivityByApp(appName, windowTitle)
+    // 阶段/历史视图删除范围内轨迹，今日视图删除今日轨迹
+    await window.electronAPI.deleteTodayActivityByApp(appName, windowTitle, startDate, endDate)
     await refetch()
     setRemoving(null)
+  }
+
+  const handleBlacklist = async (appName: string): Promise<void> => {
+    setBlacklisting(appName)
+    const current = (await window.electronAPI.getSetting('customBlacklist')) as string[] | null
+    const next = Array.isArray(current) ? [...current] : []
+    if (!next.some((x) => x.toLowerCase() === appName.toLowerCase())) {
+      next.push(appName)
+      await window.electronAPI.setSetting('customBlacklist', next)
+    }
+    setBlacklisting(null)
+    // 刷新后该进程轨迹会被黑名单过滤，从列表中消失
+    await refetch()
   }
 
   const totalSec = activities.reduce((sum, a) => sum + a.total_duration_sec, 0)
@@ -137,9 +152,17 @@ export function ActivityPanel({ startDate, endDate }: ActivityPanelProps) {
             const ratio = group.total_duration_sec / maxDuration
             return (
               <li key={group.app_name}>
-                <button
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => toggleApp(group.app_name)}
-                  className="group relative w-full overflow-hidden rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent/60"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      toggleApp(group.app_name)
+                    }
+                  }}
+                  className="group relative w-full cursor-pointer overflow-hidden rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-accent/60"
                 >
                   {/* 时长占比条 */}
                   <span
@@ -165,12 +188,26 @@ export function ActivityPanel({ startDate, endDate }: ActivityPanelProps) {
                     <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                       {formatDuration(group.total_duration_sec)}
                     </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void handleBlacklist(group.app_name)
+                      }}
+                      disabled={blacklisting === group.app_name}
+                      title="加入黑名单，不再采集该进程"
+                      className={cn(
+                        'grid h-5 w-5 shrink-0 place-items-center rounded text-muted-foreground transition-opacity hover:bg-destructive/20 hover:text-destructive',
+                        'opacity-0 group-hover:opacity-100 disabled:opacity-50',
+                      )}
+                    >
+                      <Ban className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                   {/* 悬停显示原始进程名 */}
                   <div className="relative mt-0.5 ml-5 text-[11px] text-muted-foreground/60 truncate opacity-0 group-hover:opacity-100 transition-opacity">
                     {group.app_name}
                   </div>
-                </button>
+                </div>
 
                 {expandedApps.has(group.app_name) && group.items.length > 1 && (
                   <div className="ml-6 mt-0.5 space-y-0.5">

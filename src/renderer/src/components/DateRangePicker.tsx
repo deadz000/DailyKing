@@ -20,7 +20,7 @@ function toStr(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-export function DateRangePicker({ startDate, endDate, onChange, disabled }: DateRangePickerProps) {
+export function DateRangePicker({ startDate, endDate, onChange, disabled }: DateRangePickerProps): React.JSX.Element {
   const today = toStr(new Date())
 
   const presets = [

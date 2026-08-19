@@ -4,7 +4,7 @@ import { is } from '@electron-toolkit/utils'
 import { TrayManager } from './tray'
 import { ActivityTracker } from './tracker'
 import { registerIpcHandlers, pushActivityUpdate } from './ipc'
-import { closeDb } from './database'
+import { closeDb, cleanupOldActivities } from './database'
 import { autoUpdater } from 'electron-updater'
 import { getCloseAction, setCloseAction, getCustomBlacklist } from './store'
 import { setCustomBlacklist as syncBlacklistModule } from './blacklist'
@@ -43,6 +43,15 @@ function createWindow(): void {
     if (!mainWindow || isQuitting) return
 
     const action = getCloseAction()
+
+    // 窗口不可见（托盘常驻）时收到关闭请求：直接干净退出进程。
+    // 覆盖系统关机 / 安装程序替换 / 卸载等外部关闭场景，
+    // 避免被「最小化到托盘」或询问弹窗拦截导致进程残留，安装/卸载失败
+    if (!mainWindow.isVisible()) {
+      isQuitting = true
+      app.quit()
+      return
+    }
 
     if (action === 'minimize') {
       e.preventDefault()
@@ -118,6 +127,9 @@ app.whenReady().then(async () => {
       if (mainWindow) pushActivityUpdate(mainWindow)
     })
     await tracker.start()
+
+    // 启动时清理过期活动数据，防止数据库无限膨胀
+    cleanupOldActivities(30)
 
     if (!is.dev) {
       autoUpdater.checkForUpdatesAndNotify()

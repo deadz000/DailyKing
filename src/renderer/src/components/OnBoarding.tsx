@@ -4,7 +4,7 @@ interface OnBoardingProps {
   onComplete: () => void
 }
 
-export function OnBoarding({ onComplete }: OnBoardingProps) {
+export function OnBoarding({ onComplete }: OnBoardingProps): React.JSX.Element {
   const [apiKey, setApiKey] = useState('')
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)

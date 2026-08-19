@@ -7,16 +7,18 @@ interface ActivitySummary {
 interface ElectronAPI {
   getTodayActivities: () => Promise<ActivitySummary[]>
   getActivitiesForRange: (startDate: string, endDate: string) => Promise<ActivitySummary[]>
-  deleteTodayActivityByApp: (appName: string, windowTitle?: string) => Promise<number>
+  deleteTodayActivityByApp: (appName: string, windowTitle?: string, startDate?: string, endDate?: string) => Promise<number>
   onActivityUpdated: (callback: () => void) => () => void
   getSetting: (key: string) => Promise<unknown>
   setSetting: (key: string, value: unknown) => Promise<void>
   testApi: () => Promise<{ ok: boolean; error?: string }>
-  generateReport: (ventText: string, style: string) => Promise<void>
-  generatePeriodReport: (ventText: string, style: string, startDate: string, endDate: string) => Promise<void>
-  onReportStreamChunk: (callback: (delta: string) => void) => () => void
-  onReportStreamEnd: (callback: (fullContent: string) => void) => () => void
-  onReportStreamError: (callback: (error: string) => void) => () => void
+  fetchModels: () => Promise<{ ok: boolean; models?: string[]; error?: string }>
+  generateReport: (ventText: string, style: string) => Promise<number>
+  generatePeriodReport: (ventText: string, style: string, startDate: string, endDate: string) => Promise<number>
+  cancelReport: () => Promise<void>
+  onReportStreamChunk: (callback: (requestId: number, delta: string) => void) => () => void
+  onReportStreamEnd: (callback: (requestId: number, fullContent: string) => void) => () => void
+  onReportStreamError: (callback: (requestId: number, error: string) => void) => () => void
   getReportHistory: () => Promise<{
     id: number
     date: string
@@ -28,6 +30,7 @@ interface ElectronAPI {
     start_date: string | null
     end_date: string | null
   }[]>
+  deleteReport: (id: number) => Promise<boolean>
   getAutoStart: () => Promise<boolean>
   setAutoStart: (enabled: boolean) => Promise<void>
   onNavigateSettings: (callback: () => void) => () => void

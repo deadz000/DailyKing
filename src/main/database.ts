@@ -118,6 +118,24 @@ export function deleteActivityByApp(date: string, appName: string, windowTitle?:
   return result.changes
 }
 
+/** 删除日期范围内匹配的轨迹（阶段/历史视图使用，避免误删今日数据） */
+export function deleteActivityByAppRange(
+  startDate: string,
+  endDate: string,
+  appName: string,
+  windowTitle?: string
+): number {
+  const db = getDb()
+  if (windowTitle !== undefined) {
+    const stmt = db.prepare(
+      'DELETE FROM activities WHERE date >= ? AND date <= ? AND app_name = ? AND window_title = ?'
+    )
+    return stmt.run(startDate, endDate, appName, windowTitle).changes
+  }
+  const stmt = db.prepare('DELETE FROM activities WHERE date >= ? AND date <= ? AND app_name = ?')
+  return stmt.run(startDate, endDate, appName).changes
+}
+
 export interface ActivitySummary {
   app_name: string
   window_title: string
@@ -207,6 +225,23 @@ export function cleanupOldReports(days: number = 7): number {
   const stmt = db.prepare("DELETE FROM reports WHERE date < ? AND report_type = 'daily'")
   const result = stmt.run(cutoffStr)
   return result.changes
+}
+
+/** 清理超过保留天数的活动轨迹，防止数据库无限膨胀 */
+export function cleanupOldActivities(days: number = 30): number {
+  const db = getDb()
+  const cutoff = new Date()
+  cutoff.setDate(cutoff.getDate() - days)
+  const cutoffStr = toLocalDateStr(cutoff)
+  const stmt = db.prepare('DELETE FROM activities WHERE date < ?')
+  const result = stmt.run(cutoffStr)
+  return result.changes
+}
+
+export function deleteReport(id: number): boolean {
+  const db = getDb()
+  const result = db.prepare('DELETE FROM reports WHERE id = ?').run(id)
+  return result.changes > 0
 }
 
 export function closeDb(): void {

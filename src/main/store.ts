@@ -7,6 +7,8 @@ const Store = ((_Store as unknown as { default?: typeof _Store }).default ?? _St
 interface StoreSchema {
   apiKey: string
   model: string
+  apiBaseUrl: string
+  apiProtocol: 'openai' | 'anthropic'
   customBlacklist: string[]
   autoStart: boolean
   closeAction: 'ask' | 'minimize' | 'quit'
@@ -19,6 +21,8 @@ const store = new Store<StoreSchema>({
   defaults: {
     apiKey: '',
     model: 'deepseek-chat',
+    apiBaseUrl: 'https://api.deepseek.com',
+    apiProtocol: 'openai',
     customBlacklist: [],
     autoStart: false,
     closeAction: 'ask',
@@ -62,6 +66,23 @@ export function setModel(model: string): void {
   store.set('model', model)
 }
 
+export function getApiBaseUrl(): string {
+  const url = store.get('apiBaseUrl', 'https://api.deepseek.com')
+  return url.trim().replace(/\/+$/, '')
+}
+
+export function setApiBaseUrl(url: string): void {
+  store.set('apiBaseUrl', url.trim().replace(/\/+$/, ''))
+}
+
+export function getApiProtocol(): 'openai' | 'anthropic' {
+  return store.get('apiProtocol', 'openai')
+}
+
+export function setApiProtocol(protocol: 'openai' | 'anthropic'): void {
+  store.set('apiProtocol', protocol)
+}
+
 export function getCustomBlacklist(): string[] {
   return store.get('customBlacklist', [])
 }
@@ -77,6 +98,10 @@ export function getSetting(key: string): unknown {
       return getApiKey() ? '***set***' : ''
     case 'model':
       return getModel()
+    case 'apiBaseUrl':
+      return getApiBaseUrl()
+    case 'apiProtocol':
+      return getApiProtocol()
     case 'customBlacklist':
       return getCustomBlacklist()
     case 'autoStart':
@@ -101,6 +126,12 @@ export function setSetting(key: string, value: unknown): void {
       break
     case 'model':
       setModel(value as string)
+      break
+    case 'apiBaseUrl':
+      setApiBaseUrl(value as string)
+      break
+    case 'apiProtocol':
+      setApiProtocol(value as 'openai' | 'anthropic')
       break
     case 'customBlacklist':
       setCustomBlacklist(value as string[])

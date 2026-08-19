@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { ArrowLeft, ChevronRight, Check, Copy, FileText } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { ArrowLeft, ChevronRight, Check, Copy, FileText, Trash2 } from 'lucide-react'
 import { Markdown } from './Markdown'
 import { cn } from '@/lib/utils'
 
@@ -32,10 +32,27 @@ function formatDate(dateStr: string): string {
   return `${month}月${day}日 周${weekday}`
 }
 
-function ReportCard({ report }: { report: HistoryReport }) {
+function ReportCard({ report, onDelete }: { report: HistoryReport; onDelete?: () => void }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
+  const [confirming, setConfirming] = useState(false)
 
-  async function copy() {
+  // 2.5s 后自动退出删除确认态
+  useEffect(() => {
+    if (!confirming) return
+    const t = setTimeout(() => setConfirming(false), 2500)
+    return () => clearTimeout(t)
+  }, [confirming])
+
+  const handleDelete = async (): Promise<void> => {
+    if (!confirming) {
+      setConfirming(true)
+      return
+    }
+    await window.electronAPI.deleteReport(report.id)
+    onDelete?.()
+  }
+
+  async function copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(report.content)
       setCopied(true)
@@ -62,6 +79,18 @@ function ReportCard({ report }: { report: HistoryReport }) {
             {STYLE_LABELS[report.style] || report.style} 风格
           </p>
         </div>
+        <button
+          onClick={handleDelete}
+          title={confirming ? '再次点击确认删除' : '删除该报告'}
+          className={cn(
+            'flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors',
+            confirming
+              ? 'border-destructive/50 bg-destructive/10 text-destructive'
+              : 'border-border text-muted-foreground hover:bg-destructive/10 hover:text-destructive',
+          )}
+        >
+          {confirming ? '确认删除？' : <Trash2 className="h-3.5 w-3.5" />}
+        </button>
         <button
           onClick={copy}
           className="flex h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -94,17 +123,27 @@ function ReportCard({ report }: { report: HistoryReport }) {
   )
 }
 
-export function ReportsView() {
+export function ReportsView(): React.JSX.Element {
   const [granularity, setGranularity] = useState<Granularity>('daily')
   const [reports, setReports] = useState<HistoryReport[]>([])
   const [loading, setLoading] = useState(true)
   const [opened, setOpened] = useState<HistoryReport | null>(null)
 
+  const refresh = useCallback(() => {
+    window.electronAPI.getReportHistory().then(setReports)
+  }, [])
+
   useEffect(() => {
+    let cancelled = false
     window.electronAPI.getReportHistory().then((data) => {
-      setReports(data)
-      setLoading(false)
+      if (!cancelled) {
+        setReports(data)
+        setLoading(false)
+      }
     })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   if (opened) {
@@ -117,7 +156,13 @@ export function ReportsView() {
           <ArrowLeft className="h-3.5 w-3.5" />
           返回报告列表
         </button>
-        <ReportCard report={opened} />
+        <ReportCard
+          report={opened}
+          onDelete={() => {
+            setOpened(null)
+            refresh()
+          }}
+        />
       </div>
     )
   }

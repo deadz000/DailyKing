@@ -90,6 +90,6 @@ interface MarkdownProps {
   content: string
 }
 
-export function Markdown({ content }: MarkdownProps) {
+export function Markdown({ content }: MarkdownProps): React.JSX.Element {
   return <div className="markdown-content">{renderBlock(content)}</div>
 }

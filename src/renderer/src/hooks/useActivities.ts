@@ -6,12 +6,17 @@ interface ActivitySummary {
   total_duration_sec: number
 }
 
-export function useActivities(startDate?: string, endDate?: string) {
+export function useActivities(startDate?: string, endDate?: string): {
+  activities: ActivitySummary[]
+  loading: boolean
+  refetch: () => Promise<void>
+} {
   const [activities, setActivities] = useState<ActivitySummary[]>([])
   const [loading, setLoading] = useState(true)
 
   const fetchActivities = useCallback(async () => {
-    setLoading(true)
+    // 仅在首次加载时显示骨架：后续刷新（删除/拉黑/实时推送）静默更新，
+    // 避免列表被替换为骨架导致内容高度骤变、滚动位置被钳制回顶部
     try {
       let data: ActivitySummary[]
       if (startDate && endDate) {
@@ -28,7 +33,8 @@ export function useActivities(startDate?: string, endDate?: string) {
   }, [startDate, endDate])
 
   useEffect(() => {
-    fetchActivities()
+    // 微任务中触发，避免 effect 同步 setState 造成级联渲染
+    void Promise.resolve().then(() => fetchActivities())
 
     // Only listen for real-time updates in daily mode
     if (!startDate && !endDate) {

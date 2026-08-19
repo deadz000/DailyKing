@@ -6,7 +6,7 @@ interface TitleBarProps {
   onToggleTheme: () => void
 }
 
-export function TitleBar({ onHelp, theme, onToggleTheme }: TitleBarProps) {
+export function TitleBar({ onHelp, theme, onToggleTheme }: TitleBarProps): React.JSX.Element {
   return (
     <header
       className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-background/80 px-3 backdrop-blur select-none"

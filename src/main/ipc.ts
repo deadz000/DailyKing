@@ -1,10 +1,19 @@
 import { ipcMain, BrowserWindow, app } from 'electron'
-import { getTodaySummary, getActivitiesForDateRange, saveReport, getRecentReports, cleanupOldReports, deleteActivityByApp, getCurrentWorkDay } from './database'
-import { getSetting, setSetting, getApiKey } from './store'
-import { generateReport, generatePeriodReport } from './report'
+import { getTodaySummary, getActivitiesForDateRange, saveReport, getRecentReports, cleanupOldReports, deleteActivityByApp, deleteActivityByAppRange, deleteReport, getCurrentWorkDay } from './database'
+import { getSetting, setSetting, getApiKey, getApiProtocol, getModel } from './store'
+import { generateReport, generatePeriodReport, cancelActiveReport, fetchAvailableModels, buildChatUrl, readErrorDetail } from './report'
 import { isBlacklisted } from './blacklist'
 
+/** 自增请求 ID：用于区分多次 AI 生成请求的流式推送，防止串台 */
+let reportSeq = 0
+
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
+  function sendStream(channel: string, requestId: number, payload: unknown): void {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(channel, requestId, payload)
+    }
+  }
+
   ipcMain.handle('activity:get-today', () => {
     return getTodaySummary().filter((a) => !isBlacklisted(a.app_name))
   })
@@ -13,7 +22,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return getActivitiesForDateRange(startDate, endDate).filter((a) => !isBlacklisted(a.app_name))
   })
 
-  ipcMain.handle('activity:delete-app', (_event, appName: string, windowTitle?: string) => {
+  ipcMain.handle('activity:delete-app', (_event, appName: string, windowTitle?: string, startDate?: string, endDate?: string) => {
+    if (startDate && endDate) {
+      return deleteActivityByAppRange(startDate, endDate, appName, windowTitle)
+    }
     const today = getCurrentWorkDay()
     return deleteActivityByApp(today, appName, windowTitle)
   })
@@ -30,33 +42,60 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     const apiKey = getApiKey()
     if (!apiKey) return { ok: false, error: '请先配置 API Key' }
     try {
-      const response = await fetch('https://api.deepseek.com/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [{ role: 'user', content: 'hello' }],
-          max_tokens: 5,
-        }),
-      })
+      const protocol = getApiProtocol()
+      let response: Response
+      if (protocol === 'anthropic') {
+        response = await fetch(buildChatUrl('anthropic'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: getModel(),
+            max_tokens: 5,
+            messages: [{ role: 'user', content: 'hello' }],
+          }),
+        })
+      } else {
+        response = await fetch(buildChatUrl('openai'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: getModel(),
+            messages: [{ role: 'user', content: 'hello' }],
+            max_tokens: 5,
+          }),
+        })
+      }
       if (response.ok) return { ok: true }
+      const detail = await readErrorDetail(response)
+      const suffix = detail ? `：${detail}` : ''
       if (response.status === 401) return { ok: false, error: 'API Key 无效' }
       if (response.status === 402) return { ok: false, error: '账户余额不足' }
-      return { ok: false, error: `API 错误 (${response.status})` }
+      if (response.status === 404) {
+        return { ok: false, error: `接口路径不存在 (404)${suffix}，请检查 API 地址是否包含 /v1 且协议匹配` }
+      }
+      return { ok: false, error: `API 错误 (${response.status})${suffix}` }
     } catch (err) {
       return { ok: false, error: `网络错误: ${err instanceof Error ? err.message : '未知'}` }
     }
   })
 
-  ipcMain.handle('report:generate', async (_event, ventText: string, style: string) => {
-    await generateReport(ventText, style, {
+  ipcMain.handle('settings:fetch-models', () => {
+    return fetchAvailableModels()
+  })
+
+  ipcMain.handle('report:generate', (_event, ventText: string, style: string) => {
+    const requestId = ++reportSeq
+    cancelActiveReport()
+    void generateReport(ventText, style, {
       onChunk: (delta: string) => {
-        if (!mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('report:stream-chunk', delta)
-        }
+        sendStream('report:stream-chunk', requestId, delta)
       },
       onEnd: (fullContent: string) => {
         const today = getCurrentWorkDay()
@@ -71,24 +110,21 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
           end_date: null,
         })
         cleanupOldReports(7)
-        if (!mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('report:stream-end', fullContent)
-        }
+        sendStream('report:stream-end', requestId, fullContent)
       },
       onError: (error: string) => {
-        if (!mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('report:stream-error', error)
-        }
+        sendStream('report:stream-error', requestId, error)
       },
     })
+    return requestId
   })
 
-  ipcMain.handle('report:generate-period', async (_event, ventText: string, style: string, startDate: string, endDate: string) => {
-    await generatePeriodReport(ventText, style, startDate, endDate, {
+  ipcMain.handle('report:generate-period', (_event, ventText: string, style: string, startDate: string, endDate: string) => {
+    const requestId = ++reportSeq
+    cancelActiveReport()
+    void generatePeriodReport(ventText, style, startDate, endDate, {
       onChunk: (delta: string) => {
-        if (!mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('report:stream-chunk', delta)
-        }
+        sendStream('report:stream-chunk', requestId, delta)
       },
       onEnd: (fullContent: string) => {
         saveReport({
@@ -101,20 +137,25 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
           start_date: startDate,
           end_date: endDate,
         })
-        if (!mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('report:stream-end', fullContent)
-        }
+        sendStream('report:stream-end', requestId, fullContent)
       },
       onError: (error: string) => {
-        if (!mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('report:stream-error', error)
-        }
+        sendStream('report:stream-error', requestId, error)
       },
     })
+    return requestId
+  })
+
+  ipcMain.handle('report:cancel', () => {
+    cancelActiveReport()
   })
 
   ipcMain.handle('report:get-history', () => {
     return getRecentReports(7)
+  })
+
+  ipcMain.handle('report:delete', (_event, id: number) => {
+    return deleteReport(id)
   })
 
   ipcMain.handle('settings:get-auto-start', () => {

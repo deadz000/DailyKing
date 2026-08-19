@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }): React.JSX.Element {
   return (
     <button
       onClick={onToggle}
@@ -23,7 +23,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   )
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
   return (
     <section className="rounded-2xl border border-border bg-card">
       <h2 className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -42,7 +42,7 @@ function Row({
   label: string
   desc?: string
   children: React.ReactNode
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
@@ -56,9 +56,15 @@ function Row({
   )
 }
 
-export function SettingsView() {
+export function SettingsView(): React.JSX.Element {
   const [apiKey, setApiKey] = useState('')
   const [apiKeyChanged, setApiKeyChanged] = useState(false)
+  const [apiBaseUrl, setApiBaseUrl] = useState('https://api.deepseek.com')
+  const [apiProtocol, setApiProtocol] = useState<'openai' | 'anthropic'>('openai')
+  const [model, setModel] = useState('deepseek-chat')
+  const [models, setModels] = useState<string[]>([])
+  const [fetchingModels, setFetchingModels] = useState(false)
+  const [modelsError, setModelsError] = useState('')
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)
   const [autoStart, setAutoStart] = useState(false)
@@ -74,6 +80,15 @@ export function SettingsView() {
         setApiKey('')
       }
     })
+    window.electronAPI.getSetting('apiBaseUrl').then((val) => {
+      if (typeof val === 'string' && val) setApiBaseUrl(val)
+    })
+    window.electronAPI.getSetting('apiProtocol').then((val) => {
+      if (val === 'anthropic' || val === 'openai') setApiProtocol(val)
+    })
+    window.electronAPI.getSetting('model').then((val) => {
+      if (typeof val === 'string' && val) setModel(val)
+    })
     window.electronAPI.getAutoStart().then(setAutoStart)
     window.electronAPI.getSetting('customBlacklist').then((val) => {
       setBlacklist(Array.isArray(val) ? val : [])
@@ -83,23 +98,42 @@ export function SettingsView() {
     })
   }, [])
 
-  const handleSave = async (): Promise<void> => {
+  const persistConnection = async (): Promise<void> => {
+    await window.electronAPI.setSetting('apiBaseUrl', apiBaseUrl)
+    await window.electronAPI.setSetting('apiProtocol', apiProtocol)
+    await window.electronAPI.setSetting('model', model)
     if (apiKey && !apiKey.startsWith('sk-****')) {
       await window.electronAPI.setSetting('apiKey', apiKey)
       setApiKey('sk-*****(已配置)')
     }
+  }
+
+  const handleSave = async (): Promise<void> => {
+    await persistConnection()
     setApiKeyChanged(false)
   }
 
   const handleTest = async (): Promise<void> => {
-    if (apiKey && !apiKey.startsWith('sk-****')) {
-      await window.electronAPI.setSetting('apiKey', apiKey)
-    }
+    await persistConnection()
     setTesting(true)
     setTestResult(null)
     const result = await window.electronAPI.testApi()
     setTestResult(result)
     setTesting(false)
+  }
+
+  const handleFetchModels = async (): Promise<void> => {
+    await persistConnection()
+    setFetchingModels(true)
+    setModelsError('')
+    const result = await window.electronAPI.fetchModels()
+    setFetchingModels(false)
+    if (result.ok && result.models) {
+      setModels(result.models)
+    } else {
+      setModels([])
+      setModelsError(result.error || '获取模型失败')
+    }
   }
 
   const addBlacklistItem = async (): Promise<void> => {
@@ -125,7 +159,54 @@ export function SettingsView() {
       {/* AI Model */}
       <Group title="AI 模型">
         <div className="px-4 py-3">
-          <label className="text-sm">DeepSeek API Key</label>
+          <label className="text-sm">API 地址</label>
+          <input
+            type="text"
+            value={apiBaseUrl}
+            onChange={(e) => {
+              setApiBaseUrl(e.target.value)
+              setApiKeyChanged(true)
+              setTestResult(null)
+            }}
+            placeholder="https://api.deepseek.com"
+            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
+          />
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            填服务商的 Base URL（如 https://api.deepseek.com 或 https://openrouter.ai/api/v1）；
+            已含完整接口路径时自动识别、不重复拼接
+          </p>
+
+          <label className="mt-3 block text-sm">协议</label>
+          <div className="mt-2 flex items-center gap-1 rounded-lg bg-elevated p-1">
+            {(
+              [
+                { id: 'openai' as const, label: 'OpenAI 兼容', hint: '/chat/completions' },
+                { id: 'anthropic' as const, label: 'Anthropic', hint: '/v1/messages' },
+              ]
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setApiProtocol(p.id)
+                  setApiKeyChanged(true)
+                  setTestResult(null)
+                  setModels([])
+                }}
+                title={p.hint}
+                className={cn(
+                  'flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
+                  apiProtocol === p.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="mt-3 block text-sm">API Key</label>
           <input
             type="password"
             value={apiKey}
@@ -137,6 +218,57 @@ export function SettingsView() {
             placeholder="sk-..."
             className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
           />
+
+          <label className="mt-3 block text-sm">模型</label>
+          <div className="mt-2 flex gap-2">
+            <input
+              type="text"
+              value={model}
+              onChange={(e) => {
+                setModel(e.target.value)
+                setApiKeyChanged(true)
+                setTestResult(null)
+              }}
+              placeholder="deepseek-chat"
+              className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
+            />
+            <button
+              onClick={handleFetchModels}
+              disabled={fetchingModels}
+              title="从 API 拉取可用模型列表；接口不支持时可手动输入"
+              className="shrink-0 rounded-lg border border-border px-3 text-xs transition-colors hover:bg-accent disabled:opacity-50"
+            >
+              {fetchingModels ? '获取中...' : '获取可用模型'}
+            </button>
+          </div>
+
+          {models.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {models.map((m) => (
+                <button
+                  key={m}
+                  onClick={() => {
+                    setModel(m)
+                    setApiKeyChanged(true)
+                    setTestResult(null)
+                  }}
+                  title="点击选用该模型"
+                  className={cn(
+                    'rounded-md border px-2 py-1 text-xs transition-colors',
+                    model === m
+                      ? 'border-primary/50 bg-primary/15 text-primary'
+                      : 'border-border bg-elevated text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          )}
+          {modelsError && (
+            <p className="mt-2 text-[11px] text-red-400">{modelsError}</p>
+          )}
+
           <div className="mt-2.5 flex gap-2">
             <button
               onClick={handleTest}
@@ -168,23 +300,32 @@ export function SettingsView() {
 
       {/* Collection Rules */}
       <Group title="采集规则">
-        <Row label="工作日起始时间" desc="该时间前的活动归入前一天工作日">
-          <select
-            value={workDayStartHour}
-            onChange={async (e) => {
-              const hour = Number(e.target.value)
-              setWorkDayStartHour(hour)
-              await window.electronAPI.setSetting('workDayStartHour', hour)
-            }}
-            className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm focus:border-primary/50 focus:outline-none"
-          >
+        <div className="px-4 py-3">
+          <p className="text-sm">工作日起始时间</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+            该时间前的活动归入前一天工作日
+          </p>
+          <div className="mt-2.5 grid grid-cols-7 gap-1">
             {Array.from({ length: 13 }, (_, i) => i).map((h) => (
-              <option key={h} value={h}>
+              <button
+                key={h}
+                type="button"
+                onClick={async () => {
+                  setWorkDayStartHour(h)
+                  await window.electronAPI.setSetting('workDayStartHour', h)
+                }}
+                className={cn(
+                  'rounded-md py-1.5 text-xs font-medium tabular-nums transition-colors',
+                  workDayStartHour === h
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-elevated text-muted-foreground hover:text-foreground',
+                )}
+              >
                 {String(h).padStart(2, '0')}:00
-              </option>
+              </button>
             ))}
-          </select>
-        </Row>
+          </div>
+        </div>
         <div className="px-4 py-3">
           <p className="text-sm">黑名单</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">

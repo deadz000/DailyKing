@@ -1,6 +1,6 @@
 {
   "name": "dailyking",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "牛马日报王 — 吐槽变日报的桌面效率工具",
   "main": "./out/main/index.js",
   "author": "LaiChao",

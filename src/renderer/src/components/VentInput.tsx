@@ -6,7 +6,7 @@ interface VentInputProps {
   buttonLabel?: string
 }
 
-export function VentInput({ onSubmit, disabled, buttonLabel = '生成日报' }: VentInputProps) {
+export function VentInput({ onSubmit, disabled, buttonLabel = '生成日报' }: VentInputProps): React.JSX.Element {
   const [text, setText] = useState('')
 
   const handleSubmit = (): void => {

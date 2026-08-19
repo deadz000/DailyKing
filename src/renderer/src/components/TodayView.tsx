@@ -28,7 +28,7 @@ function toDateStr(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-export function TodayView() {
+export function TodayView(): React.JSX.Element {
   const [style, setStyle] = useState('alibaba')
   const [note, setNote] = useState('')
   const [copied, setCopied] = useState(false)
@@ -39,7 +39,7 @@ export function TodayView() {
     return toDateStr(d)
   })
   const [periodEndDate, setPeriodEndDate] = useState(() => toDateStr(new Date()))
-  const { status, content, error, generate, reset } = useReport()
+  const { status, content, error, generate, cancel, reset } = useReport()
 
   const isGenerating = status === 'generating'
   const isPeriod = reportType === 'period'
@@ -196,9 +196,17 @@ export function TodayView() {
             <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
             <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
           </div>
-          <div className="flex items-center gap-2 pt-1 text-xs text-primary">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在替你拼凑漂亮话…
+          <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center gap-2 text-xs text-primary">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              正在替你拼凑漂亮话…
+            </div>
+            <button
+              onClick={cancel}
+              className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              取消
+            </button>
           </div>
         </div>
       )}

@@ -24,7 +24,7 @@ const STEPS = [
   },
 ]
 
-export function HelpModal({ onClose }: HelpModalProps) {
+export function HelpModal({ onClose }: HelpModalProps): React.JSX.Element {
   const [step, setStep] = useState(0)
   const isLast = step === STEPS.length - 1
   const { icon: Icon, title, desc } = STEPS[step]
